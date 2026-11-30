@@ -197,4 +197,5 @@
 ## Nhật ký cập nhật
 
 - **Ngày 5**: tạo file, gom Q&A Ngày 2–5.
+- **Ngày 5 (tối)**: chạy end-to-end đầu tiên — 77 job trong DB, freshness PASS, 14/14 dbt test.
 - **Ngày 6+**: bổ sung dims/facts, Airflow, data quality.

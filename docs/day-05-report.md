@@ -153,3 +153,36 @@ Top skill (từ `stg_job_skills`):
 - [ ] `fct_job_postings` (grain: 1 posting), `fct_job_skills`
 - [ ] Surrogate key bằng `dbt_utils.generate_surrogate_key`
 - [ ] Test `relationships` fact → dim
+
+---
+
+## 11. Chạy end-to-end đầu tiên (cùng ngày)
+
+Lần đầu tiên chạy đủ 3 bước như một pipeline thật:
+
+```bash
+make scrape PAGES=40   # 600s, 0 trang lỗi
+make load              # partition hôm nay
+make dbt-build         # 14/14 PASS
+```
+
+| Bước | Kết quả |
+|---|---|
+| Crawl 40 trang | 800 job đọc · 449 bỏ sớm theo slug · **31 job IT** · 39 trùng |
+| Load | 31 rows → **inserted=16, updated=15** (15 job đã có từ 26/11, vẫn còn hạn) |
+| `raw.job_postings` | **77 dòng**, dt từ 2026-11-26 → 2026-11-30 |
+| `stg_job_postings` | 77 dòng · 71 active · 51 thoả thuận · 22 có `salary_mid` |
+| `dbt source freshness` | **PASS** (last_seen = 2026-11-30) |
+
+Top skill sau 2 ngày dữ liệu:
+
+| Skill | Job |
+|---|---|
+| Python | 11 |
+| Java | 8 |
+| Oracle | 8 |
+| Business Analyst | 7 |
+| PostgreSql | 7 |
+| SQL | 7 |
+
+Đáng chú ý: `updated=15` chứng minh upsert hoạt động — 15 job được thấy lại và `last_seen_at` trôi lên, `first_seen_at` vẫn giữ 26/11. Đây chính là cơ chế phân biệt "job mới" và "job còn sống".
