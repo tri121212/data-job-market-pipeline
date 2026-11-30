@@ -98,7 +98,10 @@ Script `scripts/daily_pipeline.sh` tự bật Docker, crawl, load, rồi `dbt bu
 | Băng thông tải | ~300 MB | ~9 GB |
 | Chi phí | 0đ | 0đ (máy bạn đang bật) |
 
-Lưu ý: `launchd` chỉ chạy khi máy thức. Nếu 7h máy ngủ, job sẽ chạy bù ngay khi mở máy.
+Lưu ý:
+- `launchd` chỉ chạy khi máy thức. Nếu 7h máy ngủ, job sẽ chạy bù ngay khi mở máy.
+- **Đặt dự án ngoài `~/Documents`**: macOS TCC chặn tiến trình do `launchd` khởi chạy truy cập Documents/Desktop/Downloads (lỗi `exit 126`). Vì vậy repo nằm ở `~/Projects/`.
+- **Không `mv` một project đã tạo venv**: shebang trong `.venv/bin/*` là đường dẫn tuyệt đối. Sau khi đổi chỗ phải `rm -rf .venv && python3.12 -m venv .venv` rồi cài lại. 
 
 ## Cấu trúc repo
 
@@ -127,4 +130,4 @@ Lưu ý: `launchd` chỉ chạy khi máy thức. Nếu 7h máy ngủ, job sẽ c
 
 - Docker Desktop phải đang chạy (`open -a Docker`).
 - Trong phiên sandbox của DSH, Keychain không truy cập được → `make` đã tự trỏ `DOCKER_CONFIG` sang helper `bin/docker-credential-null` để pull image public. Chỉ dùng cho registry public.
-- Lộ trình 24 ngày: xem `../data-engineering-roadmap-24-days.md`.
+- Lộ trình 24 ngày: xem `docs/roadmap-24-days.md`.

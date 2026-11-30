@@ -29,11 +29,11 @@
     <key>ProgramArguments</key>
     <array>
         <string>/bin/bash</string>
-        <string>/Users/minh_tri/Documents/deepseek-harness/default-workspace/data-job-market-pipeline/scripts/daily_pipeline.sh</string>
+        <string>/Users/minh_tri/Projects/data-job-market-pipeline/scripts/daily_pipeline.sh</string>
     </array>
 
     <key>WorkingDirectory</key>
-    <string>/Users/minh_tri/Documents/deepseek-harness/default-workspace/data-job-market-pipeline</string>
+    <string>/Users/minh_tri/Projects/data-job-market-pipeline</string>
 
     <key>StartCalendarInterval</key>
     <dict>
@@ -53,10 +53,10 @@
     </dict>
 
     <key>StandardOutPath</key>
-    <string>/Users/minh_tri/Documents/deepseek-harness/default-workspace/data-job-market-pipeline/logs/launchd.out.log</string>
+    <string>/Users/minh_tri/Projects/data-job-market-pipeline/logs/launchd.out.log</string>
 
     <key>StandardErrorPath</key>
-    <string>/Users/minh_tri/Documents/deepseek-harness/default-workspace/data-job-market-pipeline/logs/launchd.err.log</string>
+    <string>/Users/minh_tri/Projects/data-job-market-pipeline/logs/launchd.err.log</string>
 
     <key>ProcessType</key>
     <string>Background</string>
