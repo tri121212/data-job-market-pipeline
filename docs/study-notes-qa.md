@@ -161,6 +161,27 @@
 
 ---
 
+## Phần 3.5 — Vận hành (Ngày 5 tối)
+
+### Q18. Vì sao không chạy crawler 24/7 mà chỉ chạy theo lịch?
+
+**Ngắn:** Dữ liệu chỉ thay đổi vài giờ một lần; chạy liên tục tốn băng thông gấp 24 lần và dễ bị chặn.
+
+**Sâu:** 40 trang/ngày ≈ 300 MB băng thông → chạy 24/7 sẽ thành ~7 GB/ngày, gấp 24 lần mà không thêm dữ liệu. Ngoài ra mỗi request là tài nguyên của nguồn, chạy dồn dập là thiếu tôn trọng và dễ bị rate-limit/ban.
+
+**Cách nói khi phỏng vấn:** *"Em chạy theo lịch 1 lần/ngày với rate limit 1 req/s, có resume và freshness check."*
+
+### Q19. Chạy pipeline tốn tài nguyên gì?
+
+| Tài nguyên | Đo thật (40 trang/ngày) |
+|---|---|
+| Dữ liệu ghi | ~3 MB/ngày (JSONL 191KB + HTML gz 2,7MB + reject 135KB) |
+| Băng thông | ~300 MB/ngày (351 trang × ~0,9 MB) |
+| CPU | ~3% trong 10 phút, chủ yếu chờ mạng |
+| RAM | ~150–200 MB |
+
+**Sâu:** nút thắt là **băng thông tải HTML**, không phải CPU. Muốn giảm: pre-filter theo slug (đã làm, bỏ 44% request) và chỉ lưu HTML của job IT (đã làm).
+
 ## Phần 4 — Tự kiểm tra nhanh (flashcard)
 
 | Câu hỏi | Đáp án một dòng |
@@ -198,4 +219,5 @@
 
 - **Ngày 5**: tạo file, gom Q&A Ngày 2–5.
 - **Ngày 5 (tối)**: chạy end-to-end đầu tiên — 77 job trong DB, freshness PASS, 14/14 dbt test.
+- **Ngày 5 (khuya)**: cài launchd chạy 7h sáng mỗi ngày (miễn phí), test script 5 trang thành công.
 - **Ngày 6+**: bổ sung dims/facts, Airflow, data quality.

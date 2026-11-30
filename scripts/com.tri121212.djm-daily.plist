@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Daily pipeline schedule (free: runs on your Mac, no server needed).
+
+  Install:
+    cp scripts/com.tri121212.djm-daily.plist ~/Library/LaunchAgents/
+    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.tri121212.djm-daily.plist
+
+  Run once now:
+    launchctl kickstart -k gui/$(id -u)/com.tri121212.djm-daily
+
+  Check status / logs:
+    launchctl print gui/$(id -u)/com.tri121212.djm-daily | head -20
+    tail -n 40 logs/pipeline-$(date +%Y-%m-%d).log
+
+  Uninstall:
+    launchctl bootout gui/$(id -u)/com.tri121212.djm-daily
+    rm ~/Library/LaunchAgents/com.tri121212.djm-daily.plist
+
+  Note: launchd runs the job when the Mac is awake. If the Mac is asleep at
+  07:00, the job starts shortly after it wakes instead.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.tri121212.djm-daily</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>/Users/minh_tri/Documents/deepseek-harness/default-workspace/data-job-market-pipeline/scripts/daily_pipeline.sh</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/Users/minh_tri/Documents/deepseek-harness/default-workspace/data-job-market-pipeline</string>
+
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key>
+        <integer>7</integer>
+        <key>Minute</key>
+        <integer>0</integer>
+    </dict>
+
+    <key>RunAtLoad</key>
+    <false/>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    </dict>
+
+    <key>StandardOutPath</key>
+    <string>/Users/minh_tri/Documents/deepseek-harness/default-workspace/data-job-market-pipeline/logs/launchd.out.log</string>
+
+    <key>StandardErrorPath</key>
+    <string>/Users/minh_tri/Documents/deepseek-harness/default-workspace/data-job-market-pipeline/logs/launchd.err.log</string>
+
+    <key>ProcessType</key>
+    <string>Background</string>
+</dict>
+</plist>

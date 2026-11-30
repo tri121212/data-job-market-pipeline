@@ -73,6 +73,33 @@ make down      # stop, keep data
 make clean     # stop + delete volumes (destructive)
 ```
 
+## Tự động hoá miễn phí (launchd)
+
+Pipeline chạy mỗi sáng 7h bằng `launchd` của macOS — không cần server, không tốn phí.
+
+```bash
+# cài (một lần)
+cp scripts/com.tri121212.djm-daily.plist ~/Library/LaunchAgents/
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.tri121212.djm-daily.plist
+
+# chạy thử ngay
+launchctl kickstart -k gui/$(id -u)/com.tri121212.djm-daily
+tail -f logs/pipeline-$(date +%Y-%m-%d).log
+
+# gỡ
+launchctl bootout gui/$(id -u)/com.tri121212.djm-daily
+```
+
+Script `scripts/daily_pipeline.sh` tự bật Docker, crawl, load, rồi `dbt build`; log ghi vào `logs/`.
+
+| Tài nguyên | Một ngày | Một tháng |
+|---|---|---|
+| Dữ liệu ghi (MinIO) | ~3 MB | ~90 MB |
+| Băng thông tải | ~300 MB | ~9 GB |
+| Chi phí | 0đ | 0đ (máy bạn đang bật) |
+
+Lưu ý: `launchd` chỉ chạy khi máy thức. Nếu 7h máy ngủ, job sẽ chạy bù ngay khi mở máy.
+
 ## Cấu trúc repo
 
 ```
