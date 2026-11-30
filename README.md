@@ -101,7 +101,7 @@ Script `scripts/daily_pipeline.sh` tự bật Docker, crawl, load, rồi `dbt bu
 Lưu ý:
 - `launchd` chỉ chạy khi máy thức. Nếu 7h máy ngủ, job sẽ chạy bù ngay khi mở máy.
 - **Đặt dự án ngoài `~/Documents`**: macOS TCC chặn tiến trình do `launchd` khởi chạy truy cập Documents/Desktop/Downloads (lỗi `exit 126`). Vì vậy repo nằm ở `~/Projects/`.
-- **Không `mv` một project đã tạo venv**: shebang trong `.venv/bin/*` là đường dẫn tuyệt đối. Sau khi đổi chỗ phải `rm -rf .venv && python3.12 -m venv .venv` rồi cài lại. 
+- **Không `mv` một project đã tạo venv**: shebang trong `.venv/bin/*` là đường dẫn tuyệt đối. Sau khi đổi chỗ phải `rm -rf .venv && python3.12 -m venv .venv` rồi cài lại.
 
 ## Cấu trúc repo
 
