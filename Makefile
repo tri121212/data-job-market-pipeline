@@ -8,7 +8,7 @@ VENV := .venv
 export DOCKER_CONFIG := $(CURDIR)/.docker
 export PATH := $(CURDIR)/bin:$(PATH)
 
-.PHONY: help init up down restart logs psql minio-console bucket scrape scrape-dry load venv install test lint fmt precommit clean
+.PHONY: help init up down restart logs psql minio-console bucket scrape scrape-dry load dbt-build dbt-test dbt-docs venv install test lint fmt precommit clean
 
 help: ## List available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -45,6 +45,15 @@ scrape-dry: ## Show what a crawl would do, without network calls
 
 load: ## Load raw jobs into Postgres (DATE=YYYY-MM-DD or ALL=1)
 	$(VENV)/bin/python -m ingestion.load $${DATE:+--date $$DATE} $${ALL:+--all}
+
+dbt-build: ## Run all dbt models and tests
+	cd dbt && ../$(VENV)/bin/dbt build --profiles-dir .
+
+dbt-test: ## Run only the dbt tests
+	cd dbt && ../$(VENV)/bin/dbt test --profiles-dir .
+
+dbt-docs: ## Generate and serve dbt docs (Ctrl+C to stop)
+	cd dbt && ../$(VENV)/bin/dbt docs generate --profiles-dir . && cd dbt && ../../$(VENV)/bin/dbt docs serve --profiles-dir . --port 8081
 
 venv: ## Create the Python 3.12 virtualenv
 	test -d $(VENV) || $(PYTHON) -m venv $(VENV)

@@ -1,0 +1,15 @@
+# Local development profile.
+# Credentials come from the same env vars docker-compose already uses, so this
+# file is safe to commit (the defaults are the throwaway local dev values).
+dbt_job_market:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('POSTGRES_HOST', 'localhost') }}"
+      port: "{{ env_var('POSTGRES_PORT', '5433') | int }}"
+      user: "{{ env_var('POSTGRES_USER', 'djm') }}"
+      password: "{{ env_var('POSTGRES_PASSWORD', 'djm_dev_password') }}"
+      dbname: "{{ env_var('POSTGRES_DB', 'jobmarket') }}"
+      schema: analytics
+      threads: 4

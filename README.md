@@ -47,6 +47,11 @@ make test      # run pytest
 
 # crawl jobs into the raw zone (20 pages ~ 400 postings, ~6 min)
 make scrape PAGES=20
+# load raw JSONL into Postgres
+make load ALL=1
+# transform + test with dbt
+make dbt-build
+
 # re-apply the IT filter to already-crawled data (no network)
 .venv/bin/python -m ingestion.reclassify --date 2026-11-26
 ```
@@ -77,7 +82,7 @@ make clean     # stop + delete volumes (destructive)
 ├── docker/init/            # SQL chạy lần đầu khi Postgres khởi tạo
 ├── ingestion/              # config, storage, filter, scraper, reclassify
 ├── dags/                   # Airflow DAGs
-├── dbt/                    # dbt project (models, tests, docs)
+├── dbt/                    # dbt project (staging models, tests, sources)
 ├── quality/                # Great Expectations suites
 ├── bin/                    # helper: docker credential bypass
 ├── docs/                   # source notes, screenshots, ERD

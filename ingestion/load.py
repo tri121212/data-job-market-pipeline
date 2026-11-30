@@ -126,9 +126,7 @@ def upsert_rows(conn: psycopg.Connection, rows: list[dict[str, Any]]) -> tuple[i
     return inserted, updated
 
 
-def load_date(
-    store: ObjectStore, conn: psycopg.Connection, dt: str
-) -> dict[str, int]:
+def load_date(store: ObjectStore, conn: psycopg.Connection, dt: str) -> dict[str, int]:
     keys = store.list_keys(f"jobs/dt={dt}/")
     rows: list[dict[str, Any]] = []
     for key in keys:

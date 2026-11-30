@@ -1,0 +1,43 @@
+version: 2
+
+models:
+  - name: stg_job_postings
+    description: One row per job posting, parsed from raw JSONB.
+    columns:
+      - name: source_id
+        description: Natural key from the source
+        data_tests:
+          - unique
+          - not_null
+      - name: title
+        data_tests:
+          - not_null
+      - name: company
+        data_tests:
+          - not_null
+      - name: currency
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["VND", "USD"]
+              config:
+                where: "currency is not null"
+      - name: salary_min
+        description: Minimum monthly salary in the posting currency
+      - name: is_active
+        data_tests:
+          - not_null
+
+  - name: stg_job_skills
+    description: One row per (posting, skill), unnested from the JSONB array.
+    columns:
+      - name: source_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_job_postings')
+                field: source_id
+      - name: skill
+        data_tests:
+          - not_null
