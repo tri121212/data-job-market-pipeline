@@ -22,6 +22,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import time
 from dataclasses import dataclass, field
@@ -49,6 +50,23 @@ VN_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 log = get_logger(__name__)
 
 
+class RateLimitedSession(requests.Session):
+    """Space all HTTP attempts, including sitemap calls and retries."""
+
+    def __init__(self, delay: float) -> None:
+        super().__init__()
+        self.delay = max(1.0, delay)
+        self.last_request: float | None = None
+
+    def request(self, method: str, url: str, **kwargs: Any) -> requests.Response:
+        if self.last_request is not None:
+            remaining = self.delay - (time.monotonic() - self.last_request)
+            if remaining > 0:
+                time.sleep(remaining)
+        self.last_request = time.monotonic()
+        return super().request(method, url, **kwargs)
+
+
 # --------------------------------------------------------------------------- #
 # state
 # --------------------------------------------------------------------------- #
@@ -58,6 +76,7 @@ def load_state(store: ObjectStore, dt: str) -> dict[str, Any]:
         "dt": dt,
         "done_pages": list(state.get("done_pages", [])),
         "failed_pages": list(state.get("failed_pages", [])),
+        "failed_urls": dict(state.get("failed_urls", {})),
         "updated_at": state.get("updated_at"),
     }
 
@@ -75,6 +94,7 @@ class PageResult:
     page: int
     ok: bool = False
     warnings: list[str] = field(default_factory=list)
+    failed_urls: list[str] = field(default_factory=list)
     jobs_seen: int = 0
     jobs_skipped: int = 0
     jobs_it: int = 0
@@ -90,11 +110,12 @@ def crawl_page(
     settings: Settings,
     seen_ids: set[str],
     verbose: bool = False,
+    retry_urls: list[str] | None = None,
 ) -> PageResult:
     """Crawl one sitemap page and persist its IT jobs + reject audit trail."""
     result = PageResult(page=page)
     try:
-        urls = sitemap_job_urls(page, session)
+        urls = retry_urls if retry_urls is not None else sitemap_job_urls(page, session)
     except (requests.RequestException, RetryError) as exc:
         result.warnings.append(f"sitemap page {page} failed: {exc}")
         return result
@@ -103,8 +124,15 @@ def crawl_page(
         result.warnings.append(f"sitemap page {page} returned no job URLs")
         return result
 
-    it_records: list[dict[str, Any]] = []
-    rejects: list[dict[str, str]] = []
+    def existing_rows(key: str) -> dict[str, dict[str, Any]]:
+        text = store.get_text(key) or ""
+        return {
+            row["source_id"]: row
+            for row in (json.loads(line) for line in text.splitlines() if line.strip())
+        }
+
+    it_records = existing_rows(jobs_key(dt, page))
+    rejects = existing_rows(rejects_key(dt, page))
     crawled_at = datetime.now(VN_TZ).isoformat(timespec="seconds")
 
     for url in urls:
@@ -118,25 +146,24 @@ def crawl_page(
         if slug_reason.startswith("non_it:"):
             result.jobs_skipped += 1
             result.jobs_rejected += 1
-            rejects.append(
-                {
-                    "source_id": job_id_from_url(url) or slug,
-                    "title": slug_title,
-                    "reason": f"{slug_reason}:slug",
-                }
-            )
+            rejects[job_id_from_url(url) or slug] = {
+                "source_id": job_id_from_url(url) or slug,
+                "title": slug_title,
+                "reason": f"{slug_reason}:slug",
+            }
             continue
 
         try:
             html = fetch(url, session)
-            time.sleep(settings.request_delay_seconds)
         except (requests.RequestException, RetryError) as exc:
             result.warnings.append(f"{url}: {exc}")
+            result.failed_urls.append(url)
             continue
 
         job = parse_jobposting(html, url)
         if job is None:
             result.warnings.append(f"{url}: no JobPosting JSON-LD")
+            result.failed_urls.append(url)
             continue
 
         if job["source_id"] in seen_ids:
@@ -147,34 +174,36 @@ def crawl_page(
         is_it, reason = classify(job["title"], job["skills"])
         if not is_it:
             result.jobs_rejected += 1
-            rejects.append({"source_id": job["source_id"], "title": job["title"], "reason": reason})
+            rejects[job["source_id"]] = {
+                "source_id": job["source_id"],
+                "title": job["title"],
+                "reason": reason,
+            }
             continue
 
         result.jobs_it += 1
         job["is_it_job"] = True
         job["filter_reason"] = reason
-        it_records.append(
-            {
-                "source": job["source"],
-                "source_id": job["source_id"],
-                "dt": dt,
-                "sitemap_page": page,
-                "crawled_at": crawled_at,
-                "is_it_job": True,
-                "filter_reason": reason,
-                "job": job,
-            }
-        )
+        it_records[job["source_id"]] = {
+            "source": job["source"],
+            "source_id": job["source_id"],
+            "dt": dt,
+            "sitemap_page": page,
+            "crawled_at": crawled_at,
+            "is_it_job": True,
+            "filter_reason": reason,
+            "job": job,
+        }
         store.put_html(html_key(dt, job["source_id"]), html)
 
         if verbose:
             log.info("scrape.job_kept", title=job["title"], source_id=job["source_id"])
 
-    store.put_jsonl(jobs_key(dt, page), it_records)
+    store.put_jsonl(jobs_key(dt, page), list(it_records.values()))
     if rejects:
-        store.put_jsonl(rejects_key(dt, page), rejects)
+        store.put_jsonl(rejects_key(dt, page), list(rejects.values()))
 
-    result.ok = True
+    result.ok = not result.failed_urls
     return result
 
 
@@ -186,6 +215,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--date", default=datetime.now(VN_TZ).strftime("%Y-%m-%d"))
     parser.add_argument("--pages", type=int, default=None)
     parser.add_argument("--delay", type=float, default=None)
+    parser.add_argument("--recheck-completed", action="store_true", help="Revisit completed pages")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args(argv)
@@ -201,7 +231,7 @@ def main(argv: list[str] | None = None) -> int:
     store = ObjectStore.from_settings(settings)
     state = load_state(store, dt)
     done = set(state["done_pages"])
-    pages = [p for p in range(1, total_pages + 1) if p not in done]
+    pages = [p for p in range(1, total_pages + 1) if args.recheck_completed or p not in done]
 
     log.info(
         "scrape.start",
@@ -232,16 +262,30 @@ def main(argv: list[str] | None = None) -> int:
         "jobs_duplicate": 0,
     }
 
-    with requests.Session() as session:
+    with RateLimitedSession(settings.request_delay_seconds) as session:
         for page in pages:
-            result = crawl_page(page, dt, store, session, settings, seen_ids, args.verbose)
+            pending = state["failed_urls"].get(str(page))
+            result = crawl_page(
+                page,
+                dt,
+                store,
+                session,
+                settings,
+                seen_ids,
+                args.verbose,
+                retry_urls=pending if pending else None,
+            )
 
             if result.ok:
                 state["done_pages"] = sorted({*state["done_pages"], page})
                 state["failed_pages"] = [p for p in state["failed_pages"] if p != page]
+                state["failed_urls"].pop(str(page), None)
                 summary["pages_ok"] += 1
             else:
+                state["done_pages"] = [p for p in state["done_pages"] if p != page]
                 state["failed_pages"] = sorted({*state["failed_pages"], page})
+                if result.failed_urls:
+                    state["failed_urls"][str(page)] = result.failed_urls
                 summary["pages_failed"] += 1
             save_state(store, dt, state)  # persist after every page -> crash-safe
 
