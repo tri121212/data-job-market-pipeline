@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import gzip
+import json
 from pathlib import Path
 
 import pytest
@@ -28,6 +29,10 @@ class FakeStore:
 
     def put_html(self, key: str, html: str) -> None:
         self.objects[key] = html
+
+    def get_text(self, key: str):
+        rows = self.objects.get(key)
+        return "\n".join(json.dumps(row) for row in rows) if rows is not None else None
 
     def get_json(self, key: str):
         return self.objects.get(key)
@@ -134,3 +139,80 @@ def test_slug_prefilter_skips_network_call(monkeypatch, settings):
     assert calls == [], "non-IT slug must not trigger a job page request"
     assert result.jobs_skipped == 1
     assert result.jobs_it == 0
+
+
+def test_failed_url_retry_preserves_existing_jobs(monkeypatch, settings):
+    import requests
+
+    store = FakeStore()
+    monkeypatch.setattr(scrape, "sitemap_job_urls", lambda page, session: ["u-it", "u-fail"])
+
+    def first_fetch(url, session):
+        if url == "u-fail":
+            raise requests.RequestException("temporary")
+        return IT_HTML
+
+    monkeypatch.setattr(scrape, "fetch", first_fetch)
+    first = scrape.crawl_page(1, "2026-11-26", store, object(), settings, set())
+    assert not first.ok
+    assert first.failed_urls == ["u-fail"]
+    assert len(store.objects["jobs/dt=2026-11-26/page=001.jsonl"]) == 1
+
+    calls = []
+    monkeypatch.setattr(scrape, "fetch", lambda url, session: calls.append(url) or BANK_HTML)
+    second = scrape.crawl_page(
+        1, "2026-11-26", store, object(), settings, set(), retry_urls=first.failed_urls
+    )
+    assert second.ok
+    assert calls == ["u-fail"]
+    assert len(store.objects["jobs/dt=2026-11-26/page=001.jsonl"]) == 1
+    assert len(store.objects["_rejects/dt=2026-11-26/page=001.jsonl"]) == 1
+
+
+def test_main_records_failed_urls_and_retries_only_those(monkeypatch, settings):
+    import requests
+
+    store = FakeStore()
+    monkeypatch.setattr(scrape, "get_settings", lambda: settings)
+    monkeypatch.setattr(scrape.ObjectStore, "from_settings", lambda settings: store)
+    monkeypatch.setattr(scrape, "RateLimitedSession", lambda delay: requests.Session())
+    monkeypatch.setattr(scrape, "sitemap_job_urls", lambda page, session: ["u-it", "u-fail"])
+    calls = []
+
+    def fetch(url, session):
+        calls.append(url)
+        if url == "u-fail" and calls.count("u-fail") == 1:
+            raise requests.RequestException("temporary")
+        return IT_HTML if url == "u-it" else BANK_HTML
+
+    monkeypatch.setattr(scrape, "fetch", fetch)
+    assert scrape.main(["--date", "2026-11-26", "--pages", "1"]) == 2
+    state = scrape.load_state(store, "2026-11-26")
+    assert state["done_pages"] == []
+    assert state["failed_urls"] == {"1": ["u-fail"]}
+    assert scrape.main(["--date", "2026-11-26", "--pages", "1"]) == 0
+    state = scrape.load_state(store, "2026-11-26")
+    assert state["done_pages"] == [1]
+    assert state["failed_urls"] == {}
+    assert calls == ["u-it", "u-fail", "u-fail"]
+    assert len(store.objects["jobs/dt=2026-11-26/page=001.jsonl"]) == 1
+
+
+def test_rechecking_done_page_removes_done_if_url_fails(monkeypatch, settings):
+    import requests
+
+    store = FakeStore()
+    scrape.save_state(store, "2026-11-26", {"done_pages": [1], "failed_pages": []})
+    monkeypatch.setattr(scrape, "get_settings", lambda: settings)
+    monkeypatch.setattr(scrape.ObjectStore, "from_settings", lambda settings: store)
+    monkeypatch.setattr(scrape, "RateLimitedSession", lambda delay: requests.Session())
+    monkeypatch.setattr(scrape, "sitemap_job_urls", lambda page, session: ["u-fail"])
+
+    def fail(url, session):
+        raise requests.RequestException("temporary")
+
+    monkeypatch.setattr(scrape, "fetch", fail)
+    assert scrape.main(["--date", "2026-11-26", "--pages", "1", "--recheck-completed"]) == 2
+    state = scrape.load_state(store, "2026-11-26")
+    assert state["done_pages"] == []
+    assert state["failed_urls"] == {"1": ["u-fail"]}
