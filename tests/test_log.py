@@ -43,7 +43,8 @@ def captured() -> tuple[JsonLogger, _CaptureHandler]:
     return JsonLogger(logger, {}), handler
 
 
-def test_event_is_one_json_object_with_required_keys(captured) -> None:
+def test_event_is_one_json_object_with_required_keys(captured, monkeypatch) -> None:
+    monkeypatch.delenv("RUN_ID", raising=False)
     logger, handler = captured
     logger.info("load.partition", dt="2026-12-01", rows=32, inserted=0)
 

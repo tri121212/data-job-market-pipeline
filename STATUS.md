@@ -49,14 +49,14 @@
 
 | # | Vấn đề | Trạng thái |
 |---|---|---|
-| 1 | `dt` bị ghi đè khi upsert → time-series sai | ⬜ chờ quyết định A |
+| 1 | `dt` bị ghi đè khi upsert → time-series sai | ⬜ đã chốt A, chờ triển khai |
 | 2 | Page done dù còn URL lỗi → mất dữ liệu im lặng | ⬜ |
-| 3 | Volume 77 dòng, chỉ crawl 40/480 trang/ngày | ⬜ chờ quyết định B |
-| 4 | `dbt source freshness` không chạy ở đâu | ⬜ |
+| 3 | Volume 77 dòng, chỉ crawl 40/480 trang/ngày | ⬜ đã chốt B, chờ backfill |
+| 4 | `dbt source freshness` không chạy ở đâu | 🟡 đã nối Makefile/CI; chưa nối lịch chạy hằng ngày |
 
 Bằng chứng chi tiết: [docs/HANDOVER.md](docs/HANDOVER.md) mục 3 (dữ liệu) và mục 11 (nợ kỹ thuật).
 
-## 4. Quyết định đang chờ chủ dự án
+## 4. Quyết định của chủ dự án
 
 | | Câu hỏi | Đề xuất |
 |---|---|---|
@@ -64,8 +64,11 @@ Bằng chứng chi tiết: [docs/HANDOVER.md](docs/HANDOVER.md) mục 3 (dữ li
 | B | Backfill 480 trang một lần (~2,5–3h, ~145 job IT)? | Có, rồi quay lại incremental 40 trang/ngày |
 | C | `structlog` (chỉ smoke test import) | Bỏ, giữ `ingestion/log.py` |
 
+**Đã chốt:** A thêm `first_seen_dt`; B backfill 480 trang sau khi sửa retry; C bỏ `structlog` sau khi kiểm tra code.
+
 ## 5. Nhật ký
 
 - **2026-12-01 sáng** — sửa clock-skew guard · logging JSON · đóng ngày 5 & 8 · CI xanh.
 - **2026-12-01 chiều** — audit bàn giao · tạo `AGENTS.md`, `STATUS.md`, `docs/HANDOVER.md`.
+- **2026-12-01** — Phase 0: sửa dbt docs, nối freshness vào Makefile/CI, sửa README và dọn `.gitkeep` thừa.
 - **2026-12-01 tối** — tóm gọn 3 tài liệu, bỏ trùng lặp, mỗi file một vai trò.
