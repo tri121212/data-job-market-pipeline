@@ -46,6 +46,55 @@ for _ in $(seq 1 30); do
     sleep 2
 done
 
+# --- 1b. clock guard -------------------------------------------------------
+# Docker's Linux VM clock can lag behind macOS right after a wake-up, and MinIO
+# rejects signed requests whose timestamp is >15 min away (RequestTimeTooSkewed).
+# A 07:00 run that resumes from Deep Idle hits this; wait for the VM clock to
+# resync, and restart Docker Desktop only if waiting is not enough.
+MAX_SKEW=600
+
+clock_skew() {
+    local host_ts vm_ts delta
+    host_ts=$(date +%s)
+    vm_ts=$(docker compose exec -T minio date +%s 2>/dev/null | tr -d '\r')
+    case "$vm_ts" in
+        ''|*[!0-9]*) echo 0; return ;;   # cannot measure; assume in sync
+    esac
+    delta=$((host_ts - vm_ts))
+    echo $((delta < 0 ? -delta : delta))
+}
+
+skew=$(clock_skew)
+if [ "$skew" -gt "$MAX_SKEW" ]; then
+    echo "WARN: docker VM clock is ${skew}s off (typical after wake); waiting for resync"
+    for _ in $(seq 1 30); do
+        sleep 20
+        skew=$(clock_skew)
+        [ "$skew" -le "$MAX_SKEW" ] && break
+        echo "  still ${skew}s off"
+    done
+fi
+
+if [ "$skew" -gt "$MAX_SKEW" ]; then
+    echo "WARN: still ${skew}s off; restarting Docker Desktop"
+    osascript -e 'quit app "Docker"' >/dev/null 2>&1 || true
+    sleep 8
+    open -a Docker || true
+    for _ in $(seq 1 60); do
+        docker info >/dev/null 2>&1 && break
+        sleep 2
+    done
+    make up || { echo "ERROR: docker compose up failed after restart"; exit 1; }
+    skew=$(clock_skew)
+fi
+
+if [ "$skew" -gt "$MAX_SKEW" ]; then
+    echo "ERROR: clock skew ${skew}s persists; MinIO would reject every request"
+    exit 1
+fi
+
+echo "clock skew ok: ${skew}s"
+
 # --- 2. crawl --------------------------------------------------------------
 make scrape PAGES="$PAGES" || echo "WARN: scrape exited non-zero, continuing with what was written"
 

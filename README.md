@@ -102,6 +102,7 @@ Lưu ý:
 - `launchd` chỉ chạy khi máy thức. Nếu 7h máy ngủ, job sẽ chạy bù ngay khi mở máy.
 - **Đặt dự án ngoài `~/Documents`**: macOS TCC chặn tiến trình do `launchd` khởi chạy truy cập Documents/Desktop/Downloads (lỗi `exit 126`). Vì vậy repo nằm ở `~/Projects/`.
 - **Không `mv` một project đã tạo venv**: shebang trong `.venv/bin/*` là đường dẫn tuyệt đối. Sau khi đổi chỗ phải `rm -rf .venv && python3.12 -m venv .venv` rồi cài lại.
+- **Đồng hồ VM Docker lệch sau khi wake**: máy ngủ sâu rồi tỉnh (đúng lúc 7h), đồng hồ trong VM Linux của Docker có thể chậm hơn macOS vài phút; MinIO sẽ trả `RequestTimeTooSkewed` cho mọi request. `daily_pipeline.sh` đo độ lệch host↔container trước khi crawl, chờ tối đa ~10 phút cho VM tự đồng bộ, chỉ restart Docker Desktop nếu vẫn lệch, và abort kèm log nếu không sửa được.
 
 ## Cấu trúc repo
 
