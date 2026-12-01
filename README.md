@@ -178,3 +178,4 @@ Lưu ý:
 - Docker Desktop phải đang chạy (`open -a Docker`).
 - Trong phiên sandbox của DSH, Keychain không truy cập được → `make` đã tự trỏ `DOCKER_CONFIG` sang helper `bin/docker-credential-null` để pull image public. Chỉ dùng cho registry public.
 - Lộ trình 24 ngày: xem `docs/roadmap-24-days.md`.
+- Bàn giao & tiến độ: [docs/HANDOVER.md](docs/HANDOVER.md) · [STATUS.md](STATUS.md) · [AGENTS.md](AGENTS.md).
