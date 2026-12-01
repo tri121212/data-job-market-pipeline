@@ -18,6 +18,10 @@ sources:
             data_tests:
               - unique
               - not_null
+          - name: first_seen_dt
+            description: Earliest observed partition date, in Vietnam local time
+            data_tests:
+              - not_null
           - name: payload
             description: Full parsed JSON-LD JobPosting
             data_tests:

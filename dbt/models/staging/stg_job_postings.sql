@@ -16,6 +16,7 @@ flattened as (
         source_id,
         source,
         dt,
+        first_seen_dt,
         company_id,
         payload ->> 'title'                       as title,
         payload ->> 'company'                     as company,

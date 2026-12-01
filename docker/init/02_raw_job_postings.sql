@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS raw.job_postings (
     source_id     text PRIMARY KEY,
     source        text        NOT NULL,
     dt            date        NOT NULL,
+    first_seen_dt date        NOT NULL,
     company_id    text,
     title         text,
     company       text,
