@@ -9,7 +9,7 @@
 |---|---|
 | Roadmap | **9 / 24 ngày** (~37%) · khởi động 2026-11-24 |
 | Git | `main` tuyến tính, không nhánh; 1 commit/việc |
-| Test | 70 pytest (gồm 1 test Postgres cô lập khi cấu hình DSN) + 22 node dbt (1 seed, 2 model, 19 test) |
+| Test | 71 pytest (gồm 1 test Postgres cô lập khi cấu hình DSN) + 22 node dbt (1 seed, 2 model, 19 test) |
 | CI | 2 job, Run #1–#2 SUCCESS, badge *passing* |
 | Tự động hoá | launchd 7:00, `runs=5`, `last exit code=0` |
 | Output phân tích | **chưa có** (chưa có dims/facts/marts) |
@@ -51,7 +51,7 @@
 |---|---|---|
 | 1 | `dt` bị ghi đè khi upsert → time-series sai | 🟡 đã thêm first_seen_dt; chờ đối chiếu sau backfill |
 | 2 | Page done dù còn URL lỗi → mất dữ liệu im lặng | 🟡 đã bổ sung retry URL; chờ kiểm tra backfill |
-| 3 | Volume 77 dòng, chỉ crawl 40/480 trang/ngày | 🟡 đang backfill 480 trang |
+| 3 | Volume 77 dòng, chỉ crawl 40/480 trang/ngày | 🟡 94/480 trang đã crawl; tiếp tục từ trang 95 ngày 02/12 |
 | 4 | `dbt source freshness` không chạy ở đâu | 🟡 đã nối Makefile/CI; chưa nối lịch chạy hằng ngày |
 
 Bằng chứng chi tiết: [docs/HANDOVER.md](docs/HANDOVER.md) mục 3 (dữ liệu) và mục 11 (nợ kỹ thuật).
