@@ -1,5 +1,7 @@
 # Data Job Market Pipeline
 
+![CI](https://github.com/tri121212/data-job-market-pipeline/actions/workflows/ci.yml/badge.svg)
+
 End-to-end ELT pipeline for the Vietnamese IT job market: scrape → raw object storage → Postgres → dbt star schema → dashboard, orchestrated by Airflow.
 
 > Status: **ngày 6** — ingestion (crawl → MinIO → Postgres) và dbt staging đã chạy tự động mỗi sáng;
@@ -36,6 +38,19 @@ flowchart LR
 
 > Nguồn dữ liệu: **TopDev** — ITviec và TopCV đều chặn bot bằng Cloudflare (403).
 > Chi tiết khảo sát và field mapping: [docs/source-notes.md](docs/source-notes.md).
+
+## CI
+
+Mỗi push lên `main` và mỗi pull request chạy 2 job trên GitHub Actions
+([.github/workflows/ci.yml](.github/workflows/ci.yml)):
+
+| Job | Nội dung |
+|---|---|
+| **Lint + pytest** | `ruff check`, `ruff format --check`, `pytest -q` (~30s, không cần service) |
+| **dbt build** | Postgres 16 service + `docker/init/*.sql` + fixture `tests/fixtures/ci_raw_sample.sql`, rồi `dbt deps && dbt build` (1 seed + 2 model + 18 test) |
+
+CI không crawl và không cần MinIO: raw zone được nạp 3 payload mẫu đúng shape TopDev, đủ để test
+các quy tắc thật (alias skill, bucket `location`, `level` từ title, salary range/thoả thuận).
 
 ## Tech stack
 
