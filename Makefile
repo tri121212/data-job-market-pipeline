@@ -8,7 +8,14 @@ VENV := .venv
 export DOCKER_CONFIG := $(CURDIR)/.docker
 export PATH := $(CURDIR)/bin:$(PATH)
 
-.PHONY: help init up down restart logs psql minio-console bucket scrape scrape-dry load dbt-build dbt-test dbt-docs venv install test lint fmt precommit clean
+# One id per pipeline run, shared by every stage so logs can be joined on it.
+# Override from the shell (or the launchd script) to group several make calls.
+# Note: a simple assignment (:=) keeps the exported value clean; a recursive one
+# (?) leaks a literal "$$" into child processes.
+RUN_ID := $(if $(RUN_ID),$(RUN_ID),$(shell date -u +%Y%m%dT%H%M%SZ)-$(shell echo $$$$))
+export RUN_ID
+
+.PHONY: help init up down restart logs psql minio-console bucket ingest scrape scrape-dry load dbt-build dbt-test dbt-docs venv install test lint fmt precommit clean
 
 help: ## List available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -42,6 +49,8 @@ scrape: ## Crawl TopDev into MinIO raw zone (PAGES=20, DATE=today)
 
 scrape-dry: ## Show what a crawl would do, without network calls
 	$(VENV)/bin/python -m ingestion.scrape --pages $${PAGES:-20} --dry-run
+
+ingest: bucket scrape load dbt-build ## One-shot: bucket -> crawl -> load -> dbt
 
 load: ## Load raw jobs into Postgres (DATE=YYYY-MM-DD or ALL=1)
 	$(VENV)/bin/python -m ingestion.load $${DATE:+--date $$DATE} $${ALL:+--all}

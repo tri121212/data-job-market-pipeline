@@ -110,6 +110,8 @@ FROM raw.job_postings;
 ```python
 pg_host: str = Field("localhost", validation_alias="POSTGRES_HOST")
 ...
+
+
 @property
 def dsn(self) -> str:
     return f"postgresql://{user}:{password}@{host}:{port}/{db}"

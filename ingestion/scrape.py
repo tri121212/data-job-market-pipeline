@@ -23,7 +23,6 @@ from __future__ import annotations
 
 import argparse
 import re
-import sys
 import time
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -36,6 +35,7 @@ from tenacity import RetryError
 from .config import Settings, get_settings
 from .explore import fetch, job_id_from_url, parse_jobposting, sitemap_job_urls
 from .filter import classify
+from .log import get_logger
 from .storage import (
     ObjectStore,
     html_key,
@@ -46,6 +46,7 @@ from .storage import (
 )
 
 VN_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
+log = get_logger(__name__)
 
 
 # --------------------------------------------------------------------------- #
@@ -167,7 +168,7 @@ def crawl_page(
         store.put_html(html_key(dt, job["source_id"]), html)
 
         if verbose:
-            print(f"    + {job['title'][:60]}")
+            log.info("scrape.job_kept", title=job["title"], source_id=job["source_id"])
 
     store.put_jsonl(jobs_key(dt, page), it_records)
     if rejects:
@@ -202,14 +203,20 @@ def main(argv: list[str] | None = None) -> int:
     done = set(state["done_pages"])
     pages = [p for p in range(1, total_pages + 1) if p not in done]
 
-    print(f"date={dt}  pages={total_pages}  already_done={sorted(done)}  to_crawl={len(pages)}")
+    log.info(
+        "scrape.start",
+        dt=dt,
+        pages=total_pages,
+        already_done=sorted(done),
+        to_crawl=len(pages),
+    )
     if args.dry_run:
         for page in pages:
-            print(f"  would crawl page {page} -> {jobs_key(dt, page)}")
-        print("dry-run: nothing fetched, nothing written")
+            log.info("scrape.dry_run_page", page=page, target=jobs_key(dt, page))
+        log.info("scrape.dry_run", to_crawl=len(pages), wrote=0)
         return 0
     if not pages:
-        print("nothing to do: all pages finished for this date")
+        log.info("scrape.nothing_to_do", dt=dt, pages=total_pages)
         return 0
 
     started = time.monotonic()
@@ -244,27 +251,24 @@ def main(argv: list[str] | None = None) -> int:
             summary["jobs_rejected"] += result.jobs_rejected
             summary["jobs_duplicate"] += result.jobs_duplicate
 
-            status = "ok" if result.ok else "FAILED"
-            print(
-                f"page {page:03d} {status:6} | seen={result.jobs_seen:2} "
-                f"skip={result.jobs_skipped:2} "
-                f"it={result.jobs_it:2} rejected={result.jobs_rejected:2} "
-                f"dup={result.jobs_duplicate:2}"
+            log.info(
+                "scrape.page",
+                page=page,
+                ok=result.ok,
+                seen=result.jobs_seen,
+                skipped=result.jobs_skipped,
+                it=result.jobs_it,
+                rejected=result.jobs_rejected,
+                duplicate=result.jobs_duplicate,
             )
             for warning in result.warnings:
-                print(f"    ! {warning}", file=sys.stderr)
+                log.warning("scrape.warning", page=page, detail=warning)
 
     summary["elapsed_seconds"] = round(time.monotonic() - started, 1)
     summary["finished_at"] = datetime.now(VN_TZ).isoformat(timespec="seconds")
     store.put_json(meta_key(dt), summary)
 
-    print(
-        f"\ndone in {summary['elapsed_seconds']}s | pages_ok={summary['pages_ok']} "
-        f"pages_failed={summary['pages_failed']} | jobs_seen={summary['jobs_seen']} "
-        f"skipped={summary['jobs_skipped']} "
-        f"jobs_it={summary['jobs_it']} rejected={summary['jobs_rejected']} "
-        f"duplicate={summary['jobs_duplicate']}"
-    )
+    log.info("scrape.done", **summary)
     return 0 if summary["pages_failed"] == 0 else 2
 
 

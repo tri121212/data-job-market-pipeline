@@ -2,7 +2,22 @@
 
 End-to-end ELT pipeline for the Vietnamese IT job market: scrape → raw object storage → Postgres → dbt star schema → dashboard, orchestrated by Airflow.
 
-> Status: **Day 1 — infrastructure skeleton**. Ingestion, dbt models and DAGs land in the following days.
+> Status: **ngày 6** — ingestion (crawl → MinIO → Postgres) và dbt staging đã chạy tự động mỗi sáng;
+> dims/facts, Airflow và dashboard là các ngày tiếp theo.
+
+## Bài toán
+
+Thị trường IT Việt Nam đổi liên tục: kỹ năng nào đang lên, mức lương theo level ra sao, công ty nào
+tuyển mạnh — nhưng dữ liệu đó nằm rải rác trong hàng trăm tin tuyển dụng, mỗi ngày một khác và không
+ai tổng hợp lại. Pipeline này crawl tin IT từ **TopDev** mỗi sáng, giữ nguyên payload gốc, rồi mô hình
+hoá thành star schema để trả lời ba câu hỏi:
+
+- **Skill**: kỹ năng nào xuất hiện trong nhiều tin nhất, đang tăng hay giảm so với tuần trước?
+- **Lương**: dải lương theo level và theo kỹ năng là bao nhiêu, bao nhiêu tin thoả thuận?
+- **Công ty**: công ty nào tuyển nhiều, tuyển ở đâu (Hà Nội / HCM / remote)?
+
+Người dùng cuối là chính mình (và ai đang học/nhảy việc): chọn học gì tiếp theo, deal lương bao nhiêu.
+Vì vậy dữ liệu phải **cập nhật hằng ngày mà không cần server** — xem mục launchd bên dưới.
 
 ## Kiến trúc (mục tiêu)
 
@@ -42,17 +57,27 @@ Yêu cầu: Docker Desktop đang chạy, Python 3.12 (`/opt/homebrew/bin/python3
 ```bash
 make up        # start Postgres + MinIO, create .env
 make install   # create .venv and install dependencies
-make bucket    # create the "raw" bucket in MinIO
 make test      # run pytest
 
-# crawl jobs into the raw zone (20 pages ~ 400 postings, ~6 min)
-make scrape PAGES=20
-# load raw JSONL into Postgres
-make load ALL=1
-# transform + test with dbt
-make dbt-build
+# một phát chạy hết: tạo bucket -> crawl -> load -> dbt build
+make ingest PAGES=20
+```
 
-# re-apply the IT filter to already-crawled data (no network)
+`make ingest` chạy tuần tự `bucket → scrape → load → dbt-build` và dùng **một `RUN_ID` chung** cho cả
+bốn bước, nên mọi dòng log của một lần chạy đều lọc được bằng `jq`:
+
+```bash
+make ingest 2>&1 | jq -c 'select(.level != "debug")'
+```
+
+Chạy từng bước (khi cần debug):
+
+```bash
+make scrape PAGES=20   # crawl vào raw zone (20 trang ~ 400 tin, ~6 phút)
+make load ALL=1        # load mọi partition raw JSONL vào Postgres
+make dbt-build         # transform + test
+
+# áp lại bộ lọc IT lên dữ liệu đã crawl (không gọi mạng)
 .venv/bin/python -m ingestion.reclassify --date 2026-11-26
 ```
 
@@ -111,7 +136,7 @@ Lưu ý:
 ├── docker-compose.yml      # postgres + minio + minio-init
 ├── Makefile                # up / install / test / lint / psql
 ├── docker/init/            # SQL chạy lần đầu khi Postgres khởi tạo
-├── ingestion/              # config, storage, filter, scraper, reclassify
+├── ingestion/              # config, log, storage, filter, scraper, reclassify
 ├── dags/                   # Airflow DAGs
 ├── dbt/                    # dbt project (staging models, tests, sources)
 ├── quality/                # Great Expectations suites
@@ -126,6 +151,7 @@ Lưu ý:
 - **Khoá tự nhiên = sha256(url)**: URL job ổn định, chống trùng khi scrape lại; loader idempotent bằng `ON CONFLICT`.
 - **MinIO thay vì ghi file local**: mô phỏng S3 thật, cùng code chạy được trên cloud sau này.
 - **Schema `raw` tách khỏi `analytics`**: phân quyền đọc/ghi rõ ràng, dbt không bao giờ ghi vào raw.
+- **Log JSON một dòng, có `run_id`**: pipeline chạy không người trông, log là thứ duy nhất để điều tra buổi sáng; mỗi event là một object JSON nên `jq` lọc được theo `run_id`/`event` thay vì đọc text.
 
 ## Ghi chú môi trường
 

@@ -26,7 +26,10 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from .config import Settings, get_settings
+from .log import get_logger
 from .storage import ObjectStore
+
+log = get_logger(__name__)
 
 SCHEMA_SQL = """
 CREATE SCHEMA IF NOT EXISTS raw;
@@ -159,7 +162,7 @@ def main(argv: list[str] | None = None) -> int:
         dates = [datetime.now().date().isoformat()]
 
     if not dates:
-        print("no partitions found under jobs/")
+        log.warning("load.no_partitions", prefix="jobs/")
         return 1
 
     with psycopg.connect(settings.dsn) as conn:
@@ -168,19 +171,13 @@ def main(argv: list[str] | None = None) -> int:
         for dt in dates:
             stats = load_date(store, conn, dt)
             if stats["rows"] == 0:
-                print(f"{dt}: no rows (partition empty or missing)")
+                log.info("load.partition_empty", dt=dt)
                 continue
-            print(
-                f"{dt}: {stats['files']} file(s) -> {stats['rows']} rows "
-                f"| inserted={stats['inserted']} updated={stats['updated']}"
-            )
+            log.info("load.partition", **stats)
             for key in totals:
                 totals[key] += stats[key]
 
-    print(
-        f"\nloaded {len(dates)} partition(s) | rows={totals['rows']} "
-        f"inserted={totals['inserted']} updated={totals['updated']}"
-    )
+    log.info("load.done", partitions=len(dates), **totals)
     return 0
 
 

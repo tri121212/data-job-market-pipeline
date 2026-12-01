@@ -20,8 +20,12 @@ exec >>"$LOG_FILE" 2>&1
 
 PAGES="${PAGES:-40}"
 
+# One id for the whole run: every stage's JSON log line carries it, so a
+# morning post-mortem is a single jq filter instead of grepping timestamps.
+export RUN_ID="${RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)-$$}"
+
 echo "=============================================================="
-echo "start: $(date '+%Y-%m-%d %H:%M:%S') | pages=$PAGES"
+echo "start: $(date '+%Y-%m-%d %H:%M:%S') | pages=$PAGES | run_id=$RUN_ID"
 echo "=============================================================="
 
 # --- 1. Docker -------------------------------------------------------------

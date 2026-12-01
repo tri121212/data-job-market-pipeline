@@ -16,9 +16,11 @@ import re
 from typing import Any
 
 from .filter import classify
+from .log import get_logger
 from .storage import ObjectStore, rejects_key
 
 PAGE_RE = re.compile(r"page=(\d+)\.jsonl$")
+log = get_logger(__name__)
 
 
 def reclassify_rows(
@@ -53,7 +55,7 @@ def main(argv: list[str] | None = None) -> int:
     dt = args.date
     keys = store.list_keys(f"jobs/dt={dt}/")
     if not keys:
-        print(f"no jobs partitions for dt={dt}")
+        log.warning("reclassify.no_partitions", dt=dt)
         return 1
 
     before = after = removed = 0
@@ -73,11 +75,15 @@ def main(argv: list[str] | None = None) -> int:
             existing_text = store.get_text(rejects_key(dt, page)) or ""
             existing = [json.loads(line) for line in existing_text.splitlines() if line.strip()]
             store.put_jsonl(rejects_key(dt, page), existing + moved)
-        print(
-            f"page {page:03d}: {len(rows):2} -> {len(keep):2} kept, {len(moved):2} moved to rejects"
+        log.info(
+            "reclassify.page",
+            page=page,
+            before=len(rows),
+            kept=len(keep),
+            moved=len(moved),
         )
 
-    print(f"\ndone: {before} rows -> {after} kept ({removed} reclassified as non-IT)")
+    log.info("reclassify.done", dt=dt, before=before, kept=after, moved=removed)
     return 0
 
 
