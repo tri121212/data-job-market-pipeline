@@ -15,7 +15,7 @@ export PATH := $(CURDIR)/bin:$(PATH)
 RUN_ID := $(if $(RUN_ID),$(RUN_ID),$(shell date -u +%Y%m%dT%H%M%SZ)-$(shell echo $$$$))
 export RUN_ID
 
-.PHONY: help init up down restart logs psql minio-console bucket ingest scrape scrape-dry load dbt-build dbt-test dbt-docs venv install test lint fmt precommit clean
+.PHONY: help init up down restart logs psql minio-console bucket ingest scrape scrape-dry load dbt-build dbt-test dbt-freshness dbt-docs venv install test lint fmt precommit clean
 
 help: ## List available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -61,8 +61,11 @@ dbt-build: ## Run all dbt models and tests
 dbt-test: ## Run only the dbt tests
 	cd dbt && ../$(VENV)/bin/dbt test --profiles-dir .
 
+dbt-freshness: ## Check raw source freshness
+	cd dbt && ../$(VENV)/bin/dbt source freshness --profiles-dir .
+
 dbt-docs: ## Generate and serve dbt docs (Ctrl+C to stop)
-	cd dbt && ../$(VENV)/bin/dbt docs generate --profiles-dir . && cd dbt && ../../$(VENV)/bin/dbt docs serve --profiles-dir . --port 8081
+	cd dbt && ../$(VENV)/bin/dbt docs generate --profiles-dir . && ../$(VENV)/bin/dbt docs serve --profiles-dir . --port 8081
 
 venv: ## Create the Python 3.12 virtualenv
 	test -d $(VENV) || $(PYTHON) -m venv $(VENV)

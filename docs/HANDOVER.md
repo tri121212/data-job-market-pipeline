@@ -125,7 +125,8 @@ make scrape / load / dbt-build / scrape-dry
 make load ALL=1              # mọi partition
 make psql                    # psql trong container
 make test / lint / fmt
-make dbt-docs                # ⚠️ đang hỏng (cd dbt 2 lần)
+make dbt-freshness           # kiểm tra độ mới nguồn raw
+make dbt-docs                # tạo và phục vụ tài liệu dbt
 .venv/bin/python -m ingestion.reclassify --date 2026-11-26   # áp lại filter, không gọi mạng
 .venv/bin/python -m ingestion.explore --sitemap-page 1 --limit 5
 ```
@@ -155,7 +156,7 @@ make dbt-docs                # ⚠️ đang hỏng (cd dbt 2 lần)
 | dbt build | Postgres 16 service + `docker/init/*` + fixture 3 payload → `dbt deps && dbt build` | ~30s |
 
 Trigger: push `main`, PR, `workflow_dispatch`; cancel run cũ. **Run #1 và #2 đều SUCCESS.**
-Không cover: loader↔MinIO, crawl thật, source freshness, coverage gate.
+Không cover: loader↔MinIO, crawl thật, freshness của dữ liệu thật, coverage gate. CI kiểm tra freshness trên fixture mới tạo.
 
 **66 pytest:** parse/salary 15 · filter 7 · load helpers 3 · log 8 · scrape 5 · storage 3 · smoke 1.
 Coverage: `filter.py` **100%**, `explore.py` **62%** (CLI/fetch chưa test, mục tiêu roadmap 80%).
@@ -169,18 +170,18 @@ Coverage: `filter.py` **100%**, `explore.py` **62%** (CLI/fetch chưa test, mụ
 2. Page đánh dấu `done` dù còn URL lỗi → mất dữ liệu im lặng, không retry theo URL.
 3. Chưa có dims/facts/marts → chưa có output phân tích.
 4. Volume 77 dòng; mỗi ngày chỉ 40/480 trang → mart sẽ vô nghĩa nếu không backfill.
-5. `dbt source freshness` có cấu hình nhưng không chạy ở Makefile/CI/daily.
+5. `dbt source freshness` đã nối Makefile/CI nhưng chưa chạy trong daily pipeline.
 
-**P1:** `make dbt-docs` hỏng · `ensure_bucket` bỏ qua `Settings` · `config.sitemap_page_url` chết +
+**P1:** `ensure_bucket` bỏ qua `Settings` · `config.sitemap_page_url` chết +
 URL hardcode trong `explore.py` · `structlog` chỉ smoke-test import · `reclassify` không cập nhật Postgres ·
 thiếu test DB cho loader · coverage 62% · `level` 83% Unknown · `PYTHON` hardcode trong Makefile.
 
-**P2:** README drift · thiếu `docs/day-06-report.md` · `.gitkeep` thừa · không có LICENSE.
+**P2:** thiếu `docs/day-06-report.md` · không có LICENSE.
 
 ## 12. Tiếp theo
 
-1. Chốt 3 quyết định (xem [../STATUS.md](../STATUS.md) mục 5): `first_seen_dt`? backfill 480 trang? bỏ `structlog`?
-2. Phase 0: sửa `make dbt-docs`, README drift, nối freshness vào Makefile/CI, dọn `.gitkeep`.
+1. Ba quyết định đã chốt ở [../STATUS.md](../STATUS.md) mục 4.
+2. Phase 0: đã sửa `make dbt-docs`, README drift, nối freshness vào Makefile/CI và dọn `.gitkeep` thừa.
 3. Phase 1: sửa semantics `dt`, retry URL lỗi, test loader trên Postgres, backfill một lần.
 4. Phase 2: ngày 9 dims → 10 facts → 11 marts (+1 incremental) → 12 docs/lineage.
 5. Phase 3–4: Airflow → Metabase → quality → streaming → portfolio.

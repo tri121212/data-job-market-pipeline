@@ -2,10 +2,9 @@
 
 ![CI](https://github.com/tri121212/data-job-market-pipeline/actions/workflows/ci.yml/badge.svg)
 
-End-to-end ELT pipeline for the Vietnamese IT job market: scrape → raw object storage → Postgres → dbt star schema → dashboard, orchestrated by Airflow.
-
-> Status: **ngày 6** — ingestion (crawl → MinIO → Postgres) và dbt staging đã chạy tự động mỗi sáng;
-> dims/facts, Airflow và dashboard là các ngày tiếp theo.
+Pipeline ELT cho thị trường việc làm IT Việt Nam: crawl TopDev → MinIO → Postgres → dbt staging.
+Pipeline hiện chạy hằng ngày bằng launchd; star schema và dashboard là mục tiêu tiếp theo.
+Xem tiến độ tại [STATUS.md](STATUS.md).
 
 ## Bài toán
 
@@ -21,20 +20,17 @@ hoá thành star schema để trả lời ba câu hỏi:
 Người dùng cuối là chính mình (và ai đang học/nhảy việc): chọn học gì tiếp theo, deal lương bao nhiêu.
 Vì vậy dữ liệu phải **cập nhật hằng ngày mà không cần server** — xem mục launchd bên dưới.
 
-## Kiến trúc (mục tiêu)
+## Kiến trúc hiện tại
 
 ```mermaid
 flowchart LR
-    A[TopDev sitemap] -->|scrape JSON-LD| B[MinIO raw/]
+    L[launchd 7:00] --> A[TopDev sitemap]
+    A -->|scrape JSON-LD| B[MinIO raw/]
     B -->|loader| C[(Postgres raw)]
-    C -->|dbt staging| D[(staging)]
-    D -->|dbt marts| E[(marts)]
-    E --> F[Metabase]
-    G[Airflow] -.->|orchestrate| A
-    G -.-> B
-    G -.-> D
-    G -.-> F
+    C -->|dbt| D[(staging)]
 ```
+
+Dimensions, facts, marts, Airflow và Metabase là các phần dự kiến, chưa triển khai.
 
 > Nguồn dữ liệu: **TopDev** — ITviec và TopCV đều chặn bot bằng Cloudflare (403).
 > Chi tiết khảo sát và field mapping: [docs/source-notes.md](docs/source-notes.md).
@@ -47,7 +43,7 @@ Mỗi push lên `main` và mỗi pull request chạy 2 job trên GitHub Actions
 | Job | Nội dung |
 |---|---|
 | **Lint + pytest** | `ruff check`, `ruff format --check`, `pytest -q` (~30s, không cần service) |
-| **dbt build** | Postgres 16 service + `docker/init/*.sql` + fixture `tests/fixtures/ci_raw_sample.sql`, rồi `dbt deps && dbt build` (1 seed + 2 model + 18 test) |
+| **dbt build** | Postgres 16 service + `docker/init/*.sql` + fixture `tests/fixtures/ci_raw_sample.sql`, rồi `dbt deps`, `dbt build` và kiểm tra source freshness (1 seed + 2 model + 18 test) |
 
 CI không crawl và không cần MinIO: raw zone được nạp 3 payload mẫu đúng shape TopDev, đủ để test
 các quy tắc thật (alias skill, bucket `location`, `level` từ title, salary range/thoả thuận).
@@ -60,9 +56,9 @@ các quy tắc thật (alias skill, bucket `location`, `level` từ title, salar
 | Storage | MinIO (S3-compatible) |
 | Warehouse | PostgreSQL 16 |
 | Transformation | dbt (postgres adapter) |
-| Orchestration | Apache Airflow |
-| BI | Metabase |
-| Quality | dbt tests + Great Expectations |
+| Orchestration | launchd (Airflow dự kiến) |
+| BI | Metabase (dự kiến) |
+| Quality | dbt tests (Great Expectations dự kiến) |
 | CI | GitHub Actions |
 
 ## Quickstart
@@ -91,6 +87,8 @@ Chạy từng bước (khi cần debug):
 make scrape PAGES=20   # crawl vào raw zone (20 trang ~ 400 tin, ~6 phút)
 make load ALL=1        # load mọi partition raw JSONL vào Postgres
 make dbt-build         # transform + test
+make dbt-freshness     # kiểm tra độ mới của nguồn
+make dbt-docs          # tạo và mở tài liệu dbt
 
 # áp lại bộ lọc IT lên dữ liệu đã crawl (không gọi mạng)
 .venv/bin/python -m ingestion.reclassify --date 2026-11-26
@@ -152,9 +150,9 @@ Lưu ý:
 ├── Makefile                # up / install / test / lint / psql
 ├── docker/init/            # SQL chạy lần đầu khi Postgres khởi tạo
 ├── ingestion/              # config, log, storage, filter, scraper, reclassify
-├── dags/                   # Airflow DAGs
+├── dags/                   # chỗ dành cho Airflow DAGs sau này
 ├── dbt/                    # dbt project (staging models, tests, sources)
-├── quality/                # Great Expectations suites
+├── quality/                # chỗ dành cho Great Expectations sau này
 ├── bin/                    # helper: docker credential bypass
 ├── docs/                   # source notes, screenshots, ERD
 └── .github/workflows/      # CI
@@ -163,7 +161,7 @@ Lưu ý:
 ## Quyết định thiết kế
 
 - **raw là JSONB, không phải bảng cột**: giữ nguyên payload gốc để có thể re-parse khi parser thay đổi; mọi việc làm sạch nằm ở dbt staging.
-- **Khoá tự nhiên = sha256(url)**: URL job ổn định, chống trùng khi scrape lại; loader idempotent bằng `ON CONFLICT`.
+- **Khoá tự nhiên = id số cuối URL job**; sha256(url) chỉ là fallback. Loader idempotent bằng `ON CONFLICT`.
 - **MinIO thay vì ghi file local**: mô phỏng S3 thật, cùng code chạy được trên cloud sau này.
 - **Schema `raw` tách khỏi `analytics`**: phân quyền đọc/ghi rõ ràng, dbt không bao giờ ghi vào raw.
 - **Chuẩn hoá ở dbt, không ở loader**: alias skill nằm trong seed `skill_aliases.csv` (`js`/`JavaScript`,
