@@ -11,4 +11,3 @@ def test_runtime_dependencies_import() -> None:
     import psycopg  # noqa: F401
     import pydantic_settings  # noqa: F401
     import requests  # noqa: F401
-    import structlog  # noqa: F401

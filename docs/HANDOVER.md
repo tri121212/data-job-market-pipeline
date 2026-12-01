@@ -63,7 +63,7 @@ first_seen |    dt       | count
 
 ## 4. Mô hình dữ liệu
 
-**`raw.job_postings`**: `source_id PK` · source · dt · company_id · title · company · is_it_job ·
+**`raw.job_postings`**: `source_id PK` · source · dt · first_seen_dt · company_id · title · company · is_it_job ·
 filter_reason · **payload JSONB** · crawled_at · first_seen_at · last_seen_at (+ index dt, source).
 DDL trùng ở [../ingestion/load.py](../ingestion/load.py) và [../docker/init/02_raw_job_postings.sql](../docker/init/02_raw_job_postings.sql).
 
@@ -160,20 +160,20 @@ Không cover: loader↔MinIO, crawl thật, freshness của dữ liệu thật, 
 
 **66 pytest:** parse/salary 15 · filter 7 · load helpers 3 · log 8 · scrape 5 · storage 3 · smoke 1.
 Coverage: `filter.py` **100%**, `explore.py` **62%** (CLI/fetch chưa test, mục tiêu roadmap 80%).
-**dbt:** 21 node (1 seed + 2 model + 18 test), `PASS=21`.
+**dbt:** 21 node (1 seed + 2 model + 19 test), `PASS=21`.
 
 ## 11. Nợ kỹ thuật
 
 **P0**
 
-1. `dt` bị ghi đè khi upsert → time-series sai (bằng chứng ở mục 3).
-2. Page đánh dấu `done` dù còn URL lỗi → mất dữ liệu im lặng, không retry theo URL.
+1. `dt` vẫn là partition load gần nhất; `first_seen_dt` giữ partition sớm nhất đã thấy. Không dùng `dt` cho time-series.
+2. Đã lưu URL lỗi để chạy lại theo partition; các trang cũ không lưu URL lỗi cần kiểm tra lại. Chạy lại partition cũ phải chỉ rõ `--date`.
 3. Chưa có dims/facts/marts → chưa có output phân tích.
 4. Volume 77 dòng; mỗi ngày chỉ 40/480 trang → mart sẽ vô nghĩa nếu không backfill.
 5. `dbt source freshness` đã nối Makefile/CI nhưng chưa chạy trong daily pipeline.
 
 **P1:** `ensure_bucket` bỏ qua `Settings` · `config.sitemap_page_url` chết +
-URL hardcode trong `explore.py` · `structlog` chỉ smoke-test import · `reclassify` không cập nhật Postgres ·
+URL hardcode trong `explore.py` · `reclassify` không cập nhật Postgres ·
 thiếu test DB cho loader · coverage 62% · `level` 83% Unknown · `PYTHON` hardcode trong Makefile.
 
 **P2:** thiếu `docs/day-06-report.md` · không có LICENSE.
@@ -185,3 +185,11 @@ thiếu test DB cho loader · coverage 62% · `level` 83% Unknown · `PYTHON` ha
 3. Phase 1: sửa semantics `dt`, retry URL lỗi, test loader trên Postgres, backfill một lần.
 4. Phase 2: ngày 9 dims → 10 facts → 11 marts (+1 incremental) → 12 docs/lineage.
 5. Phase 3–4: Airflow → Metabase → quality → streaming → portfolio.
+
+## 13. Phase 1 đang thực hiện
+
+- Migration chạy trong loader; 77/77 dòng cũ có `first_seen_dt`. Ngày partition sớm nhất trong MinIO khớp `first_seen_at` theo giờ Việt Nam cho cả 77 dòng trước backfill.
+- `first_seen_dt` là ngày partition sớm nhất đã quan sát, không phải ngày đăng. Upsert partition cũ hơn có thể điều chỉnh ngày về trước.
+- Retry URL lỗi: chạy lại cùng `--date`; danh sách URL lỗi lưu trong `_state/`. Các partition trước ngày hiện tại không tự retry trong daily script.
+- Test tích hợp tạo/xoá database thử riêng: `TEST_POSTGRES_DSN=... make test`. CI chạy test này trên Postgres service.
+- Backfill `--date 2026-12-01 --pages 480 --recheck-completed` đang chạy; xem [phase-01-report.md](phase-01-report.md).
