@@ -11,7 +11,7 @@
 | Nguồn | TopDev (ITviec/TopCV/JobStreet bị Cloudflare 403) |
 | Luồng | sitemap → JSON-LD → MinIO JSONL → Postgres `raw` (JSONB) → dbt staging → **(chưa)** dims/facts/marts |
 | Chạy thật | `launchd` 7:00 hằng ngày, $0/tháng · hoặc `make ingest` |
-| Đã có | ingestion, loader idempotent, 2 staging model, 19 dbt test, 70 pytest (gồm test Postgres khi cấu hình DSN), CI xanh, log JSON |
+| Đã có | ingestion, loader idempotent, 2 staging model, 19 dbt test, 71 pytest (gồm test Postgres khi cấu hình DSN), CI xanh, log JSON |
 | Chưa có | dims/facts/marts, Airflow, Metabase, dashboard, streaming (project 2) |
 
 ## 2. Kiến trúc hiện tại
@@ -158,7 +158,7 @@ make dbt-docs                # tạo và phục vụ tài liệu dbt
 Trigger: push `main`, PR, `workflow_dispatch`; cancel run cũ. **Run #1 và #2 đều SUCCESS.**
 Không cover: loader↔MinIO, crawl thật, freshness của dữ liệu thật, coverage gate. CI kiểm tra freshness trên fixture mới tạo.
 
-**70 pytest:** có 1 test tích hợp Postgres chạy khi cấu hình `TEST_POSTGRES_DSN`; CI chạy test đó trong job dbt.
+**71 pytest:** có 1 test tích hợp Postgres chạy khi cấu hình `TEST_POSTGRES_DSN`; CI chạy test đó trong job dbt.
 Coverage: `filter.py` **100%**, `explore.py` **62%** (CLI/fetch chưa test, mục tiêu roadmap 80%).
 **dbt:** 22 node (1 seed + 2 model + 19 test), `PASS=22`.
 
@@ -192,4 +192,4 @@ coverage 62% · `level` 83% Unknown · `PYTHON` hardcode trong Makefile.
 - `first_seen_dt` là ngày partition sớm nhất đã quan sát, không phải ngày đăng. Upsert partition cũ hơn có thể điều chỉnh ngày về trước.
 - Retry URL lỗi: chạy lại cùng `--date`; danh sách URL lỗi lưu trong `_state/`. Các partition trước ngày hiện tại không tự retry trong daily script.
 - Test tích hợp tạo/xoá database thử riêng: `TEST_POSTGRES_DSN=... make test`. CI chạy test này trên Postgres service.
-- Backfill `--date 2026-12-01 --pages 480 --recheck-completed` đang chạy; xem [phase-01-report.md](phase-01-report.md).
+- Backfill đã chạy xong 1–94 ngày 01/12; tiếp tục 95–480 vào ngày 02/12 với `--start-page 95 --pages 480`. Xem [phase-01-report.md](phase-01-report.md).

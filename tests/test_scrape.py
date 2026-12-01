@@ -216,3 +216,20 @@ def test_rechecking_done_page_removes_done_if_url_fails(monkeypatch, settings):
     state = scrape.load_state(store, "2026-11-26")
     assert state["done_pages"] == []
     assert state["failed_urls"] == {"1": ["u-fail"]}
+
+
+def test_start_page_limits_backfill_range(monkeypatch, settings):
+    import requests
+
+    store = FakeStore()
+    monkeypatch.setattr(scrape, "get_settings", lambda: settings)
+    monkeypatch.setattr(scrape.ObjectStore, "from_settings", lambda settings: store)
+    monkeypatch.setattr(scrape, "RateLimitedSession", lambda delay: requests.Session())
+    visited = []
+    monkeypatch.setattr(
+        scrape, "sitemap_job_urls", lambda page, session: visited.append(page) or ["u-it"]
+    )
+    monkeypatch.setattr(scrape, "fetch", lambda url, session: IT_HTML)
+    assert scrape.main(["--date", "2026-12-02", "--start-page", "2", "--pages", "3"]) == 0
+    assert visited == [2, 3]
+    assert set(scrape.load_state(store, "2026-12-02")["done_pages"]) == {2, 3}

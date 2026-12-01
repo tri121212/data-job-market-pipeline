@@ -214,6 +214,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Crawl TopDev IT jobs into the raw zone")
     parser.add_argument("--date", default=datetime.now(VN_TZ).strftime("%Y-%m-%d"))
     parser.add_argument("--pages", type=int, default=None)
+    parser.add_argument("--start-page", type=int, default=1)
     parser.add_argument("--delay", type=float, default=None)
     parser.add_argument("--recheck-completed", action="store_true", help="Revisit completed pages")
     parser.add_argument("--dry-run", action="store_true")
@@ -228,10 +229,16 @@ def main(argv: list[str] | None = None) -> int:
 
     dt = args.date
     total_pages = settings.max_pages_per_run
+    if not 1 <= args.start_page <= total_pages:
+        parser.error("--start-page must be between 1 and --pages")
     store = ObjectStore.from_settings(settings)
     state = load_state(store, dt)
     done = set(state["done_pages"])
-    pages = [p for p in range(1, total_pages + 1) if args.recheck_completed or p not in done]
+    pages = [
+        p
+        for p in range(args.start_page, total_pages + 1)
+        if args.recheck_completed or p not in done
+    ]
 
     log.info(
         "scrape.start",
