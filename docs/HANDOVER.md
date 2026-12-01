@@ -11,7 +11,7 @@
 | Nguồn | TopDev (ITviec/TopCV/JobStreet bị Cloudflare 403) |
 | Luồng | sitemap → JSON-LD → MinIO JSONL → Postgres `raw` (JSONB) → dbt staging → **(chưa)** dims/facts/marts |
 | Chạy thật | `launchd` 7:00 hằng ngày, $0/tháng · hoặc `make ingest` |
-| Đã có | ingestion, loader idempotent, 2 staging model, 18 dbt test, 66 pytest, CI xanh, log JSON |
+| Đã có | ingestion, loader idempotent, 2 staging model, 19 dbt test, 70 pytest (gồm test Postgres khi cấu hình DSN), CI xanh, log JSON |
 | Chưa có | dims/facts/marts, Airflow, Metabase, dashboard, streaming (project 2) |
 
 ## 2. Kiến trúc hiện tại
@@ -22,7 +22,7 @@ launchd 7:00 ─► scripts/daily_pipeline.sh
                  ├─ clock guard                         (host ↔ container lệch >600s → chờ/restart)
                  ├─ make scrape  → TopDev → MinIO raw/
                  ├─ make load    → raw.job_postings     (JSONB, UPSERT theo source_id)
-                 └─ make dbt-build → analytics_staging.stg_* (view) + 18 test
+                 └─ make dbt-build → analytics_staging.stg_* (view) + 19 test
 ```
 
 Điều phối thật là **launchd**, không phải Airflow (sơ đồ trong README là mục tiêu, chưa xây).
@@ -152,15 +152,15 @@ make dbt-docs                # tạo và phục vụ tài liệu dbt
 
 | Job CI | Nội dung | Thời gian |
 |---|---|---|
-| Lint + pytest | ruff check + format check + 66 pytest (pip cache) | ~30s |
+| Lint + pytest | ruff check + format check + pytest (test Postgres chạy riêng ở job dbt) | ~30s |
 | dbt build | Postgres 16 service + `docker/init/*` + fixture 3 payload → `dbt deps && dbt build` | ~30s |
 
 Trigger: push `main`, PR, `workflow_dispatch`; cancel run cũ. **Run #1 và #2 đều SUCCESS.**
 Không cover: loader↔MinIO, crawl thật, freshness của dữ liệu thật, coverage gate. CI kiểm tra freshness trên fixture mới tạo.
 
-**66 pytest:** parse/salary 15 · filter 7 · load helpers 3 · log 8 · scrape 5 · storage 3 · smoke 1.
+**70 pytest:** có 1 test tích hợp Postgres chạy khi cấu hình `TEST_POSTGRES_DSN`; CI chạy test đó trong job dbt.
 Coverage: `filter.py` **100%**, `explore.py` **62%** (CLI/fetch chưa test, mục tiêu roadmap 80%).
-**dbt:** 21 node (1 seed + 2 model + 19 test), `PASS=21`.
+**dbt:** 22 node (1 seed + 2 model + 19 test), `PASS=22`.
 
 ## 11. Nợ kỹ thuật
 
@@ -174,7 +174,7 @@ Coverage: `filter.py` **100%**, `explore.py` **62%** (CLI/fetch chưa test, mụ
 
 **P1:** `ensure_bucket` bỏ qua `Settings` · `config.sitemap_page_url` chết +
 URL hardcode trong `explore.py` · `reclassify` không cập nhật Postgres ·
-thiếu test DB cho loader · coverage 62% · `level` 83% Unknown · `PYTHON` hardcode trong Makefile.
+coverage 62% · `level` 83% Unknown · `PYTHON` hardcode trong Makefile.
 
 **P2:** thiếu `docs/day-06-report.md` · không có LICENSE.
 
