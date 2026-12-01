@@ -54,7 +54,28 @@ derived as (
         case
             when salary_min is not null and salary_max is not null and salary_max >= salary_min
                 then (salary_min + salary_max) / 2
-        end as salary_mid
+        end as salary_mid,
+        -- location: the source gives a region ("Hà Nội") plus a district-level
+        -- city ("Quận Cầu Giấy"). Three buckets are enough for analysis; anything
+        -- outside the two big cities stays as "Tỉnh khác" instead of being dropped.
+        case
+            when location_city ilike '%remote%' or location_region ilike '%remote%' then 'Remote'
+            when location_region = 'Hà Nội' then 'Hà Nội'
+            when location_region = 'Hồ Chí Minh' then 'Hồ Chí Minh'
+            when location_region is null then 'Unknown'
+            else 'Tỉnh khác'
+        end as location,
+        -- level: the source has no level field, so it is read from the title.
+        -- The highest seniority mentioned wins, because postings often offer
+        -- several slots: "(Middle, Senior) Backend Engineer" -> Senior.
+        case
+            when title ~* '(senior|principal|lead|trưởng nhóm)' then 'Senior'
+            when title ~* '(middle|mid[- ]level)' then 'Mid'
+            when title ~* '(junior|jr\.)' then 'Junior'
+            when title ~* 'fresher' then 'Fresher'
+            when title ~* '(intern|thực tập|trainee)' then 'Intern'
+            else 'Unknown'
+        end as level
     from flattened
 
 )

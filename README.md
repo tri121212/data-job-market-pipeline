@@ -151,6 +151,11 @@ Lưu ý:
 - **Khoá tự nhiên = sha256(url)**: URL job ổn định, chống trùng khi scrape lại; loader idempotent bằng `ON CONFLICT`.
 - **MinIO thay vì ghi file local**: mô phỏng S3 thật, cùng code chạy được trên cloud sau này.
 - **Schema `raw` tách khỏi `analytics`**: phân quyền đọc/ghi rõ ràng, dbt không bao giờ ghi vào raw.
+- **Chuẩn hoá ở dbt, không ở loader**: alias skill nằm trong seed `skill_aliases.csv` (`js`/`JavaScript`,
+  `postgres`/`PostgreSQL`) và `location`/`level` được suy ra bằng SQL. Loader giữ payload gốc, nên đổi
+  quy tắc chỉ cần `dbt build` lại — nhưng payload đã crawl **trước** khi sửa parser thì vẫn mang giá trị cũ.
+- **`level` suy ra từ title** vì TopDev không có field này; lấy mức cao nhất được nhắc
+  (`"(Middle, Senior) Backend"` → `Senior`), không suy ra được thì để `Unknown` thay vì đoán.
 - **Log JSON một dòng, có `run_id`**: pipeline chạy không người trông, log là thứ duy nhất để điều tra buổi sáng; mỗi event là một object JSON nên `jq` lọc được theo `run_id`/`event` thay vì đọc text.
 
 ## Ghi chú môi trường

@@ -27,6 +27,20 @@ models:
       - name: is_active
         data_tests:
           - not_null
+      - name: location
+        description: Region bucketed to Hà Nội / Hồ Chí Minh / Remote / Tỉnh khác
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Hà Nội", "Hồ Chí Minh", "Remote", "Tỉnh khác", "Unknown"]
+      - name: level
+        description: Seniority read from the title; the highest mentioned level wins
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Intern", "Fresher", "Junior", "Mid", "Senior", "Unknown"]
 
   - name: stg_job_skills
     description: One row per (posting, skill), unnested from the JSONB array.
@@ -39,5 +53,16 @@ models:
                 to: ref('stg_job_postings')
                 field: source_id
       - name: skill
+        description: >
+          Skill after alias mapping (see seeds/skill_aliases.csv). Unmapped
+          skills keep the spelling used in the posting.
         data_tests:
           - not_null
+      - name: skill_raw
+        description: Skill exactly as written in the posting
+        data_tests:
+          - not_null
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [source_id, skill]

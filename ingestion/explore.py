@@ -62,11 +62,21 @@ def sitemap_job_urls(page: int = 1, session: requests.Session | None = None) -> 
 # parsing
 # --------------------------------------------------------------------------- #
 def _to_int(value: Any) -> int | None:
+    """Coerce a JSON-LD number to int, tolerating floats and "3,000,000"."""
     if value is None or isinstance(value, bool):
         return None
+    if isinstance(value, int | float):
+        return int(value)
+    text = str(value).replace(",", "").strip()
+    if not text:
+        return None
     try:
-        return int(str(value).replace(",", "").strip())
-    except (TypeError, ValueError):
+        return int(text)
+    except ValueError:
+        pass
+    try:
+        return int(float(text))
+    except ValueError:
         return None
 
 
@@ -86,6 +96,8 @@ def _parse_salary(base_salary: Any) -> dict[str, Any]:
         "salary_unit": None,
         "is_salary_negotiable": True,
     }
+    # schema.org allows a list of MonetaryAmount (one per location/contract)
+    base_salary = _first(base_salary)
     if not isinstance(base_salary, dict):
         return result
 
@@ -96,6 +108,10 @@ def _parse_salary(base_salary: Any) -> dict[str, Any]:
         result["salary_unit"] = amount.get("unitText")
         result["salary_min"] = _to_int(amount.get("minValue"))
         result["salary_max"] = _to_int(amount.get("maxValue"))
+        if result["salary_min"] is None and result["salary_max"] is None:
+            # QuantitativeValue may carry a single "value" instead of a range
+            single = _to_int(amount.get("value"))
+            result["salary_min"] = result["salary_max"] = single
     elif isinstance(amount, str):
         result["salary_min"] = _to_int(amount)
         result["salary_max"] = result["salary_min"]

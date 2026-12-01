@@ -5,13 +5,96 @@ from __future__ import annotations
 import gzip
 from pathlib import Path
 
-from ingestion.explore import parse_jobposting
+import pytest
+from ingestion.explore import _parse_salary, parse_jobposting
 
 FIXTURES = Path(__file__).parent.parent / "docs" / "samples"
 
 
 def load_fixture(name: str) -> str:
     return gzip.decompress((FIXTURES / name).read_bytes()).decode("utf-8", "ignore")
+
+
+# --------------------------------------------------------------------------- #
+# salary normalisation (schema.org MonetaryAmount -> typed columns)
+# --------------------------------------------------------------------------- #
+def test_salary_range_is_read_from_monetary_amount() -> None:
+    salary = _parse_salary(
+        {
+            "currency": "VND",
+            "value": {"minValue": 20000000, "maxValue": 30000000, "unitText": "MONTH"},
+        }
+    )
+    assert salary["salary_min"] == 20_000_000
+    assert salary["salary_max"] == 30_000_000
+    assert salary["currency"] == "VND"
+    assert salary["salary_unit"] == "MONTH"
+    assert salary["is_salary_negotiable"] is False
+
+
+def test_salary_single_value_fills_both_bounds() -> None:
+    salary = _parse_salary({"currency": "USD", "value": {"value": 1500}})
+    assert salary["salary_min"] == 1500
+    assert salary["salary_max"] == 1500
+
+
+def test_salary_hourly_unit_is_kept() -> None:
+    salary = _parse_salary({"currency": "USD", "value": {"minValue": 20, "unitText": "HOUR"}})
+    assert salary["salary_unit"] == "HOUR"
+    assert salary["salary_min"] == 20
+
+
+def test_salary_missing_max_keeps_min() -> None:
+    salary = _parse_salary({"currency": "VND", "value": {"minValue": 10_000_000}})
+    assert salary["salary_min"] == 10_000_000
+    assert salary["salary_max"] is None
+    assert salary["is_salary_negotiable"] is False  # a floor was announced
+
+
+def test_salary_negotiable_when_value_is_missing() -> None:
+    salary = _parse_salary({"currency": "VND", "value": {"unitText": "MONTH"}})
+    assert salary["salary_min"] is None
+    assert salary["salary_max"] is None
+    assert salary["is_salary_negotiable"] is True
+
+
+def test_salary_negotiable_when_source_says_nothing() -> None:
+    for empty in (None, {}, []):
+        salary = _parse_salary(empty)
+        assert salary["is_salary_negotiable"] is True
+        assert salary["currency"] is None
+
+
+def test_salary_list_uses_the_first_amount() -> None:
+    salary = _parse_salary(
+        [
+            {"currency": "VND", "value": {"minValue": 1, "maxValue": 2}},
+            {"currency": "USD", "value": {"minValue": 100, "maxValue": 200}},
+        ]
+    )
+    assert salary["currency"] == "VND"
+    assert salary["salary_max"] == 2
+
+
+def test_salary_string_amount_is_parsed() -> None:
+    salary = _parse_salary({"currency": "VND", "value": "15000000"})
+    assert salary["salary_min"] == 15_000_000
+    assert salary["is_salary_negotiable"] is False
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("3,000,000", 3_000_000),  # thousand separators from the page
+        (3000000.0, 3_000_000),  # JSON-LD floats
+        ("3000000.5", 3_000_000),  # float given as text
+        (" 12 000 000 ", None),  # spaces are not a separator we trust
+        ("thương lượng", None),  # words, not numbers
+    ],
+)
+def test_salary_numbers_are_coerced_safely(raw, expected) -> None:
+    salary = _parse_salary({"currency": "VND", "value": {"minValue": raw}})
+    assert salary["salary_min"] == expected
 
 
 def test_parses_salary_range() -> None:

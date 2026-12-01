@@ -1,0 +1,61 @@
+alias,canonical
+js,JavaScript
+javascript,JavaScript
+ecmascript,JavaScript
+ts,TypeScript
+typescript,TypeScript
+nodejs,Node.js
+node.js,Node.js
+node,Node.js
+reactjs,React
+react.js,React
+react native,React Native
+vuejs,Vue.js
+vue.js,Vue.js
+angularjs,Angular
+angular,Angular
+nextjs,Next.js
+next.js,Next.js
+postgres,PostgreSQL
+postgresql,PostgreSQL
+psql,PostgreSQL
+mysql,MySQL
+mariadb,MariaDB
+mssql,SQL Server
+sql server,SQL Server
+sqlserver,SQL Server
+sqlite,SQLite
+k8s,Kubernetes
+kubernetes,Kubernetes
+docker,Docker
+golang,Go
+go,Go
+java,Java
+spring,Spring
+spring boot,Spring Boot
+dotnet,.NET
+.net,.NET
+csharp,C#
+c#,C#
+c++,C++
+python,Python
+django,Django
+flask,Flask
+fastapi,FastAPI
+aws,AWS
+gcp,GCP
+google cloud,GCP
+azure,Azure
+terraform,Terraform
+ansible,Ansible
+jenkins,Jenkins
+git,Git
+linux,Linux
+spark,Spark
+kafka,Kafka
+airflow,Airflow
+dbt,dbt
+tensorflow,TensorFlow
+pytorch,PyTorch
+llm,LLM
+nlp,NLP
