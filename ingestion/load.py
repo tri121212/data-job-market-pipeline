@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS raw.job_postings (
     source_id     text PRIMARY KEY,
     source        text        NOT NULL,
     dt            date        NOT NULL,
+    first_seen_dt date        NOT NULL,
     company_id    text,
     title         text,
     company       text,
@@ -49,21 +50,28 @@ CREATE TABLE IF NOT EXISTS raw.job_postings (
     last_seen_at  timestamptz NOT NULL DEFAULT now()
 );
 
+ALTER TABLE raw.job_postings ADD COLUMN IF NOT EXISTS first_seen_dt date;
+UPDATE raw.job_postings
+SET first_seen_dt = LEAST(dt, (first_seen_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date)
+WHERE first_seen_dt IS NULL;
+ALTER TABLE raw.job_postings ALTER COLUMN first_seen_dt SET NOT NULL;
+
 CREATE INDEX IF NOT EXISTS idx_raw_job_postings_dt ON raw.job_postings (dt);
 CREATE INDEX IF NOT EXISTS idx_raw_job_postings_source ON raw.job_postings (source);
 """
 
 UPSERT_SQL = """
 INSERT INTO raw.job_postings (
-    source_id, source, dt, company_id, title, company,
+    source_id, source, dt, first_seen_dt, company_id, title, company,
     is_it_job, filter_reason, payload, crawled_at
 )
 VALUES (
-    %(source_id)s, %(source)s, %(dt)s, %(company_id)s, %(title)s, %(company)s,
+    %(source_id)s, %(source)s, %(dt)s, %(dt)s, %(company_id)s, %(title)s, %(company)s,
     %(is_it_job)s, %(filter_reason)s, %(payload)s, %(crawled_at)s
 )
 ON CONFLICT (source_id) DO UPDATE SET
     dt            = EXCLUDED.dt,
+    first_seen_dt = LEAST(raw.job_postings.first_seen_dt, EXCLUDED.first_seen_dt),
     company_id    = EXCLUDED.company_id,
     title         = EXCLUDED.title,
     company       = EXCLUDED.company,

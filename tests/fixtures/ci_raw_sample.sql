@@ -6,10 +6,10 @@
 --   * level from title:   Senior / Junior / Fresher
 --   * salary:             a range, a negotiable posting, an hourly USD rate
 INSERT INTO raw.job_postings
-    (source_id, source, dt, company_id, title, company, is_it_job, filter_reason, payload, crawled_at)
+    (source_id, source, dt, first_seen_dt, company_id, title, company, is_it_job, filter_reason, payload, crawled_at)
 VALUES
     (
-        'ci-1001', 'topdev', '2026-01-01', 'c-1',
+        'ci-1001', 'topdev', '2026-01-01', '2026-01-01', 'c-1',
         'Senior Backend Engineer (Java)', 'Acme Corp', true, 'it:skill:java',
         '{
             "title": "Senior Backend Engineer (Java)",
@@ -32,7 +32,7 @@ VALUES
         '2026-01-01T00:00:00+07:00'
     ),
     (
-        'ci-1002', 'topdev', '2026-01-01', 'c-2',
+        'ci-1002', 'topdev', '2026-01-01', '2026-01-01', 'c-2',
         'Junior Frontend Developer', 'Beta Studio', true, 'it:skill:react',
         '{
             "title": "Junior Frontend Developer",
@@ -55,7 +55,7 @@ VALUES
         '2026-01-01T00:00:00+07:00'
     ),
     (
-        'ci-1003', 'topdev', '2026-01-01', 'c-3',
+        'ci-1003', 'topdev', '2026-01-01', '2026-01-01', 'c-3',
         'Fresher Backend Engineer (Golang)', 'Gamma Labs', true, 'it:skill:golang',
         '{
             "title": "Fresher Backend Engineer (Golang)",
