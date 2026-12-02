@@ -49,9 +49,9 @@
 
 | # | Vấn đề | Trạng thái |
 |---|---|---|
-| 1 | `dt` bị ghi đè khi upsert → time-series sai | 🟡 đã thêm first_seen_dt; chờ đối chiếu sau backfill |
-| 2 | Page done dù còn URL lỗi → mất dữ liệu im lặng | 🟡 đã bổ sung retry URL; chờ kiểm tra backfill |
-| 3 | Volume 77 dòng, chỉ crawl 40/480 trang/ngày | 🟡 94/480 trang đã crawl; tiếp tục từ trang 95 ngày 02/12 |
+| 1 | `dt` bị ghi đè khi upsert → time-series sai | ✅ đã đối chiếu 104/104 với MinIO |
+| 2 | Page done dù còn URL lỗi → mất dữ liệu im lặng | 🟡 đã retry URL; 283 sitemap rỗng còn nằm trong failed_pages |
+| 3 | Volume 77 dòng, chỉ crawl 40/480 trang/ngày | 🟡 đã kiểm tra 480 trang: 197 có URL, 283 XML rỗng; DB 104 job |
 | 4 | `dbt source freshness` không chạy ở đâu | 🟡 đã nối Makefile/CI; chưa nối lịch chạy hằng ngày |
 
 Bằng chứng chi tiết: [docs/HANDOVER.md](docs/HANDOVER.md) mục 3 (dữ liệu) và mục 11 (nợ kỹ thuật).
@@ -74,3 +74,5 @@ Bằng chứng chi tiết: [docs/HANDOVER.md](docs/HANDOVER.md) mục 3 (dữ li
 - **2026-12-01 tối** — tóm gọn 3 tài liệu, bỏ trùng lặp, mỗi file một vai trò.
 
 - **2026-12-01 khuya** — Phase 1: thêm `first_seen_dt`, test loader PostgreSQL, retry URL lỗi, bỏ `structlog`; backfill đang chạy. Xem [báo cáo Phase 1](docs/phase-01-report.md).
+
+- **2026-12-02** — kiểm tra 480 sitemap; 283 XML rỗng xác nhận lần hai, retry URL trang 124 thành công; DB 104 job, dbt PASS=22. Chi tiết và giới hạn: [báo cáo Phase 1](docs/phase-01-report.md).

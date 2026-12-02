@@ -42,6 +42,8 @@ _meta/dt=/run_summary.json                3 file — pages_ok, jobs_seen, jobs_i
 
 ## 3. Dữ liệu hiện có
 
+> Bảng dưới là ảnh chụp **01/12 trước backfill**. Ngày 02/12 sau load: 104 posting (87 active, 52 công ty), 337 dòng skill, 139 skill phân biệt; xem [báo cáo Phase 1](phase-01-report.md).
+
 | Chỉ số | Giá trị |
 |---|---|
 | Posting | 77 · active 63 (82%) · lương thoả thuận 51 (66%) · có `salary_mid` 22 |
@@ -169,7 +171,7 @@ Coverage: `filter.py` **100%**, `explore.py` **62%** (CLI/fetch chưa test, mụ
 1. `dt` vẫn là partition load gần nhất; `first_seen_dt` giữ partition sớm nhất đã thấy. Không dùng `dt` cho time-series.
 2. Đã lưu URL lỗi để chạy lại theo partition; các trang cũ không lưu URL lỗi cần kiểm tra lại. Chạy lại partition cũ phải chỉ rõ `--date`.
 3. Chưa có dims/facts/marts → chưa có output phân tích.
-4. Volume 77 dòng; mỗi ngày chỉ 40/480 trang → mart sẽ vô nghĩa nếu không backfill.
+4. DB hiện có 104 dòng sau kiểm tra 480 trang; 283 sitemap trả XML rỗng và vẫn được ghi là failed_pages. Volume còn hạn chế.
 5. `dbt source freshness` đã nối Makefile/CI nhưng chưa chạy trong daily pipeline.
 
 **P1:** `ensure_bucket` bỏ qua `Settings` · `config.sitemap_page_url` chết +
@@ -192,4 +194,4 @@ coverage 62% · `level` 83% Unknown · `PYTHON` hardcode trong Makefile.
 - `first_seen_dt` là ngày partition sớm nhất đã quan sát, không phải ngày đăng. Upsert partition cũ hơn có thể điều chỉnh ngày về trước.
 - Retry URL lỗi: chạy lại cùng `--date`; danh sách URL lỗi lưu trong `_state/`. Các partition trước ngày hiện tại không tự retry trong daily script.
 - Test tích hợp tạo/xoá database thử riêng: `TEST_POSTGRES_DSN=... make test`. CI chạy test này trên Postgres service.
-- Backfill đã chạy xong 1–94 ngày 01/12; tiếp tục 95–480 vào ngày 02/12 với `--start-page 95 --pages 480`. Xem [phase-01-report.md](phase-01-report.md).
+- Đã kiểm tra 480 trang (197 có URL, 283 XML rỗng xác nhận lần hai). 283 trang rỗng còn trong failed_pages; DB 104 posting. Xem [phase-01-report.md](phase-01-report.md).
