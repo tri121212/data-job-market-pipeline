@@ -4,7 +4,7 @@
 
 ## 1. Dự án giải quyết bài toán gì?
 
-Mục tiêu là thu thập tin tuyển dụng IT tại Việt Nam và chuẩn bị dữ liệu để sau này trả lời: kỹ năng nào xuất hiện nhiều, mức lương thay đổi theo vị trí/kỹ năng thế nào, công ty nào tuyển nhiều. Dự án hiện đã thu thập và chuẩn hóa bước đầu; **chưa có marts phân tích hoặc dashboard**, nên chưa nên coi các câu hỏi này đã được trả lời đầy đủ.
+Mục tiêu là thu thập tin tuyển dụng IT tại Việt Nam và chuẩn bị dữ liệu để sau này trả lời: kỹ năng nào xuất hiện nhiều, mức lương thay đổi theo vị trí/kỹ năng thế nào, công ty nào tuyển nhiều. Dự án hiện đã thu thập và chuẩn hóa bước đầu; **đã có marts phân tích; dashboard chưa có**, nên chưa nên coi các câu hỏi này đã được trả lời đầy đủ.
 
 ## 2. Workflow đang chạy
 
@@ -17,8 +17,8 @@ Mục tiêu là thu thập tin tuyển dụng IT tại Việt Nam và chuẩn b�
   → dbt: seed skill_aliases → stg_job_postings + stg_job_skills → kiểm thử
   → logs/: tra kết quả và run_id
 
-Hiện tại: staging → dimensions → facts
-Tương lai: facts → marts → dashboard
+Hiện tại: staging → dimensions → facts → marts
+Tương lai: marts → dashboard
 ```
 
 Một job ví dụ: hệ thống lấy ID số cuối URL làm `source_id`, giữ dữ liệu gốc trong `payload` JSONB, sau đó dbt tạo thông tin đã chuẩn hóa và tách danh sách skill thành các dòng. SHA-256 chỉ là phương án dự phòng khi không lấy được ID. `raw.job_postings` là nguồn sự thật; chỉ loader ghi vào bảng này.
@@ -52,7 +52,7 @@ Một job ví dụ: hệ thống lấy ID số cuối URL làm `source_id`, gi�
 | Trước ngày 9 | Xử lý nợ vận hành | Code đã phân biệt sitemap rỗng hợp lệ; state cũ vẫn ghi 283 `failed_pages` cho đến khi chạy lại partition. Retry partition cũ còn thủ công; freshness đã thêm vào daily script và chờ kiểm chứng lượt chạy theo lịch. | 🟡 Một phần |
 | Ngày 9 | Dimensions | `dim_company`, `dim_skill`, `dim_location`, `dim_date`: bảng mô tả các thực thể; học key và grain. | ✅ Đã làm |
 | Ngày 10 | Facts | `fct_job_postings`, `fct_job_skills`: bảng sự kiện và liên kết job–skill; học quan hệ fact–dimension. | ✅ Đã làm |
-| Ngày 11 | Marts và incremental | Tạo bảng phục vụ câu hỏi phân tích, ít nhất một model incremental; học cập nhật từng phần và kiểm tra chạy lại. | ⬜ Chưa làm |
+| Ngày 11 | Marts và incremental | Tạo bảng phục vụ câu hỏi phân tích, ít nhất một model incremental; học cập nhật từng phần và kiểm tra chạy lại. | ✅ Đã làm |
 | Ngày 12 | dbt docs và lineage | Mô tả model/cột, tạo và xem quan hệ phụ thuộc. Lệnh `make dbt-docs` đã được sửa; công việc tài liệu model vẫn ở phía trước. | 🟡 Công cụ có, nội dung chưa hoàn tất |
 | Ngày 13–15 | Airflow, backfill, lịch/retry/alert | DAG điều phối theo ngày, có thể chạy lại, theo dõi lỗi. Hiện đang dùng launchd. | ⬜ Chưa làm |
 | Ngày 16–18 | Metabase, chất lượng và demo | Dashboard, cảnh báo dữ liệu mới, hoàn thiện README/demo. | ⬜ Chưa làm |

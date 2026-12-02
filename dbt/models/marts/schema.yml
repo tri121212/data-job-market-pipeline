@@ -1,0 +1,21 @@
+version: 2
+models:
+  - name: mart_skill_demand
+    columns:
+      - name: skill_key
+        data_tests: [unique, not_null]
+  - name: mart_salary_by_skill
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [skill_key, currency, salary_unit]
+  - name: mart_top_companies
+    columns:
+      - name: company_key
+        data_tests: [unique, not_null]
+  - name: mart_job_first_seen
+    columns:
+      - name: source_id
+        data_tests: [unique, not_null]
+      - name: first_seen_date_key
+        data_tests: [not_null]
