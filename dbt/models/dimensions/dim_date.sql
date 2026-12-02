@@ -2,7 +2,8 @@
 
 with bounds as (
     select
-        least(coalesce(min(first_seen_dt), current_date), coalesce(min(posted_at), current_date)) as first_date,
+        least(coalesce(min(first_seen_dt), current_date), coalesce(min(posted_at), current_date),
+              coalesce(min(valid_through), current_date)) as first_date,
         greatest(current_date, coalesce(max(first_seen_dt), current_date),
                  coalesce(max(posted_at), current_date), coalesce(max(valid_through), current_date)) as last_date
     from {{ ref('stg_job_postings') }}

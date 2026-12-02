@@ -18,6 +18,8 @@ models:
       +schema: staging
     dimensions:
       +schema: marts
+    facts:
+      +schema: marts
 
 seeds:
   dbt_job_market:
