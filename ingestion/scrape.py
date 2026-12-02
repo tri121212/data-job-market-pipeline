@@ -116,12 +116,13 @@ def crawl_page(
     result = PageResult(page=page)
     try:
         urls = retry_urls if retry_urls is not None else sitemap_job_urls(page, session)
-    except (requests.RequestException, RetryError) as exc:
+    except (requests.RequestException, RetryError, ValueError) as exc:
         result.warnings.append(f"sitemap page {page} failed: {exc}")
         return result
 
     if not urls:
-        result.warnings.append(f"sitemap page {page} returned no job URLs")
+        result.ok = True
+        log.info("scrape.empty_sitemap", page=page)
         return result
 
     def existing_rows(key: str) -> dict[str, dict[str, Any]]:

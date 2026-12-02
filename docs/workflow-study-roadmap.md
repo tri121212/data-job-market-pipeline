@@ -48,7 +48,7 @@ Một job ví dụ: hệ thống lấy ID số cuối URL làm `source_id`, gi�
 
 | Thứ tự | Công việc | Sản phẩm và kiến thức cần học | Trạng thái |
 |---|---|---|---|
-| Trước ngày 9 | Xử lý nợ vận hành | 283 sitemap XML rỗng vẫn bị ghi `failed_pages`; retry partition cũ còn thủ công; freshness chưa chạy theo lịch hằng ngày. | 🟡 Một phần |
+| Trước ngày 9 | Xử lý nợ vận hành | Code đã phân biệt sitemap rỗng hợp lệ; state cũ vẫn ghi 283 `failed_pages` cho đến khi chạy lại partition. Retry partition cũ còn thủ công; freshness đã thêm vào daily script và chờ kiểm chứng lượt chạy theo lịch. | 🟡 Một phần |
 | Ngày 9 | Dimensions | `dim_company`, `dim_skill`, `dim_location`, `dim_date`: bảng mô tả các thực thể; học key và grain. | ⬜ Chưa làm |
 | Ngày 10 | Facts | `fct_job_postings`, `fct_job_skills`: bảng sự kiện và liên kết job–skill; học quan hệ fact–dimension. | ⬜ Chưa làm |
 | Ngày 11 | Marts và incremental | Tạo bảng phục vụ câu hỏi phân tích, ít nhất một model incremental; học cập nhật từng phần và kiểm tra chạy lại. | ⬜ Chưa làm |

@@ -23,6 +23,7 @@ import json
 import re
 import sys
 import time
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
@@ -53,9 +54,26 @@ def fetch(url: str, session: requests.Session | None = None, timeout: int = 30) 
 
 
 def sitemap_job_urls(page: int = 1, session: requests.Session | None = None) -> list[str]:
-    """Return the job detail URLs listed on one TopDev sitemap page (20 per page)."""
+    """Return job URLs from a valid sitemap, rejecting unexpected responses."""
     xml = fetch(SITEMAP_PAGE_URL.format(page=page), session)
-    return re.findall(r"<loc>(https://topdev\.vn/detail-jobs/[^<]+)</loc>", xml)
+    try:
+        root = ET.fromstring(xml)
+    except ET.ParseError as exc:
+        raise ValueError("Invalid sitemap XML") from exc
+    namespace = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+    if root.tag not in ("urlset", f"{namespace}urlset"):
+        raise ValueError("Unexpected sitemap root")
+    prefix = namespace if root.tag.startswith(namespace) else ""
+    urls = []
+    for entry in root:
+        if entry.tag != f"{prefix}url":
+            raise ValueError("Unexpected sitemap entry")
+        loc = entry.find(f"{prefix}loc")
+        url = (loc.text or "").strip() if loc is not None else ""
+        if not re.fullmatch(r"https://topdev\.vn/detail-jobs/[^\s<]+", url):
+            raise ValueError("Unexpected sitemap URL")
+        urls.append(url)
+    return urls
 
 
 # --------------------------------------------------------------------------- #

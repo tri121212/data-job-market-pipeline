@@ -233,3 +233,25 @@ def test_start_page_limits_backfill_range(monkeypatch, settings):
     assert scrape.main(["--date", "2026-12-02", "--start-page", "2", "--pages", "3"]) == 0
     assert visited == [2, 3]
     assert set(scrape.load_state(store, "2026-12-02")["done_pages"]) == {2, 3}
+
+
+def test_empty_sitemap_succeeds_without_overwriting_existing_objects(monkeypatch, settings):
+    store = FakeStore()
+    key = "jobs/dt=2026-11-26/page=001.jsonl"
+    store.objects[key] = [{"source_id": "existing"}]
+    monkeypatch.setattr(scrape, "sitemap_job_urls", lambda page, session: [])
+    result = scrape.crawl_page(1, "2026-11-26", store, object(), settings, set())
+    assert result.ok
+    assert store.objects[key] == [{"source_id": "existing"}]
+
+
+def test_invalid_sitemap_is_failed(monkeypatch, settings):
+    store = FakeStore()
+
+    def invalid(page, session):
+        raise ValueError("Invalid sitemap XML")
+
+    monkeypatch.setattr(scrape, "sitemap_job_urls", invalid)
+    result = scrape.crawl_page(1, "2026-11-26", store, object(), settings, set())
+    assert not result.ok
+    assert "failed" in result.warnings[0]
