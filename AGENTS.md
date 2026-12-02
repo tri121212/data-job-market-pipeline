@@ -30,7 +30,7 @@ make ingest PAGES=20             # bucket → scrape → load → dbt, 1 RUN_ID
 ```
 
 - Trước khi commit: `make test && make lint && make dbt-build` phải xanh.
-- `make dbt-docs` **đang hỏng** (`cd dbt` hai lần) — sửa được thì sửa, đừng coi là bình thường.
+- `make dbt-docs` tạo và phục vụ tài liệu dbt; lỗi `cd dbt` hai lần đã được sửa.
 - Kiểm chứng bằng **số liệu trong DB**, không bằng "code trông đúng". CI xanh không chứng minh dữ liệu đúng
   (dbt chạy trên fixture 3 dòng).
 

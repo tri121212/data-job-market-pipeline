@@ -53,7 +53,7 @@ _meta/dt=/run_summary.json                3 file — pages_ok, jobs_seen, jobs_i
 | Location | Hà Nội 44 · HCM 30 · Tỉnh khác 3 |
 | Level | Unknown 64 · Senior 10 · Junior 2 · Fresher 1 |
 
-⚠️ **Lỗi `dt` (P0):** `dt = EXCLUDED.dt` khi upsert nên job thấy lại sẽ bị dời ngày — partition 30/11
+**Bằng chứng lịch sử lỗi `dt` trước Phase 1:** `dt = EXCLUDED.dt` khi upsert nên job thấy lại sẽ bị dời ngày — partition 30/11
 biến mất khỏi DB:
 
 ```sql
@@ -171,8 +171,8 @@ Coverage: `filter.py` **100%**, `explore.py` **62%** (CLI/fetch chưa test, mụ
 1. `dt` vẫn là partition load gần nhất; `first_seen_dt` giữ partition sớm nhất đã thấy. Không dùng `dt` cho time-series.
 2. Đã lưu URL lỗi để chạy lại theo partition; các trang cũ không lưu URL lỗi cần kiểm tra lại. Chạy lại partition cũ phải chỉ rõ `--date`.
 3. Chưa có dims/facts/marts → chưa có output phân tích.
-4. DB hiện có 104 dòng sau kiểm tra 480 trang; 283 sitemap trả XML rỗng và vẫn được ghi là failed_pages. Volume còn hạn chế.
-5. `dbt source freshness` đã nối Makefile/CI nhưng chưa chạy trong daily pipeline.
+4. DB có 104 dòng tại thời điểm backfill; 283 sitemap XML rỗng vẫn nằm trong state cũ. Code mới phân biệt rỗng hợp lệ với XML lỗi; state cũ chỉ thay đổi khi chạy lại partition. Volume còn hạn chế.
+5. `dbt source freshness` đã nối vào daily script; cần kiểm chứng lượt chạy theo lịch tiếp theo.
 
 **P1:** `ensure_bucket` bỏ qua `Settings` · `config.sitemap_page_url` chết +
 URL hardcode trong `explore.py` · `reclassify` không cập nhật Postgres ·
@@ -188,7 +188,7 @@ coverage 62% · `level` 83% Unknown · `PYTHON` hardcode trong Makefile.
 4. Phase 2: ngày 9 dims → 10 facts → 11 marts (+1 incremental) → 12 docs/lineage.
 5. Phase 3–4: Airflow → Metabase → quality → streaming → portfolio.
 
-## 13. Phase 1 đang thực hiện
+## 13. Phase 1 đã thực hiện
 
 - Migration chạy trong loader; 77/77 dòng cũ có `first_seen_dt`. Ngày partition sớm nhất trong MinIO khớp `first_seen_at` theo giờ Việt Nam cho cả 77 dòng trước backfill.
 - `first_seen_dt` là ngày partition sớm nhất đã quan sát, không phải ngày đăng. Upsert partition cũ hơn có thể điều chỉnh ngày về trước.

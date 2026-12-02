@@ -5,7 +5,7 @@
 #   1. makes sure Docker Desktop and the Postgres/MinIO stack are up
 #   2. crawls today's TopDev pages into MinIO
 #   3. loads the new partition into Postgres
-#   4. rebuilds and tests the dbt models
+#   4. checks source freshness and rebuilds/tests the dbt models
 #
 # Every run appends to logs/pipeline-YYYY-MM-DD.log, so a failed morning can be
 # diagnosed later without a monitoring stack.
@@ -105,7 +105,8 @@ make scrape PAGES="$PAGES" || echo "WARN: scrape exited non-zero, continuing wit
 # --- 3. load ---------------------------------------------------------------
 make load || { echo "ERROR: load failed"; exit 1; }
 
-# --- 4. transform + tests --------------------------------------------------
+# --- 4. freshness + transform + tests --------------------------------------
+make dbt-freshness || { echo "ERROR: dbt source freshness failed"; exit 1; }
 make dbt-build || { echo "ERROR: dbt build failed"; exit 1; }
 
 echo "done: $(date '+%Y-%m-%d %H:%M:%S')"

@@ -1,6 +1,6 @@
 # STATUS — tiến độ & quyết định
 
-> Cập nhật: **2026-12-01** · Hồ sơ kỹ thuật: [docs/HANDOVER.md](docs/HANDOVER.md) · Luật làm việc: [AGENTS.md](AGENTS.md)
+> Cập nhật: **2026-12-02** · Hồ sơ kỹ thuật: [docs/HANDOVER.md](docs/HANDOVER.md) · Luật làm việc: [AGENTS.md](AGENTS.md)
 > Cập nhật file này vào cuối mỗi ngày làm việc — đừng ghi tiến độ vào README.
 
 ## 1. Tổng quan
@@ -9,7 +9,7 @@
 |---|---|
 | Roadmap | **9 / 24 ngày** (~37%) · khởi động 2026-11-24 |
 | Git | `main` tuyến tính, không nhánh; 1 commit/việc |
-| Test | 71 pytest (gồm 1 test Postgres cô lập khi cấu hình DSN) + 22 node dbt (1 seed, 2 model, 19 test) |
+| Test | 75 pytest (gồm 1 test Postgres cô lập khi cấu hình DSN) + 22 node dbt (1 seed, 2 model, 19 test) |
 | CI | 2 job, Run #1–#2 SUCCESS, badge *passing* |
 | Tự động hoá | launchd 7:00, `runs=5`, `last exit code=0` |
 | Output phân tích | **chưa có** (chưa có dims/facts/marts) |
@@ -50,9 +50,9 @@
 | # | Vấn đề | Trạng thái |
 |---|---|---|
 | 1 | `dt` bị ghi đè khi upsert → time-series sai | ✅ đã đối chiếu 104/104 với MinIO |
-| 2 | Page done dù còn URL lỗi → mất dữ liệu im lặng | 🟡 đã retry URL; 283 sitemap rỗng còn nằm trong failed_pages |
+| 2 | Page done dù còn URL lỗi → mất dữ liệu im lặng | 🟡 đã retry URL và phân biệt sitemap rỗng; state cũ còn 283 failed_pages, cần chạy lại partition để xác nhận |
 | 3 | Volume 77 dòng, chỉ crawl 40/480 trang/ngày | 🟡 đã kiểm tra 480 trang: 197 có URL, 283 XML rỗng; DB 104 job |
-| 4 | `dbt source freshness` không chạy ở đâu | 🟡 đã nối Makefile/CI; chưa nối lịch chạy hằng ngày |
+| 4 | `dbt source freshness` không chạy ở đâu | 🟡 đã nối Makefile/CI và daily script; chờ kiểm chứng lượt chạy theo lịch tiếp theo |
 
 Bằng chứng chi tiết: [docs/HANDOVER.md](docs/HANDOVER.md) mục 3 (dữ liệu) và mục 11 (nợ kỹ thuật).
 
@@ -76,3 +76,5 @@ Bằng chứng chi tiết: [docs/HANDOVER.md](docs/HANDOVER.md) mục 3 (dữ li
 - **2026-12-01 khuya** — Phase 1: thêm `first_seen_dt`, test loader PostgreSQL, retry URL lỗi, bỏ `structlog`; backfill đang chạy. Xem [báo cáo Phase 1](docs/phase-01-report.md).
 
 - **2026-12-02** — kiểm tra 480 sitemap; 283 XML rỗng xác nhận lần hai, retry URL trang 124 thành công; DB 104 job, dbt PASS=22. Chi tiết và giới hạn: [báo cáo Phase 1](docs/phase-01-report.md).
+
+- **2026-12-02** — kiểm tra XML sitemap, nhận diện sitemap rỗng hợp lệ và nối freshness vào daily script; state lịch sử chưa thay đổi. Chi tiết: [báo cáo ổn định pipeline](docs/pipeline-stability-report.md).

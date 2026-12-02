@@ -147,3 +147,36 @@ def test_job_id_is_taken_from_url_tail() -> None:
     assert job_id_from_url("https://topdev.vn/detail-jobs/x-123?src=home") == "123"
     assert job_id_from_url(None) is None
     assert job_id_from_url("https://topdev.vn/no-id-here") is None
+
+
+def test_sitemap_accepts_valid_empty_and_job_entries(monkeypatch):
+    from ingestion import explore
+
+    monkeypatch.setattr(
+        explore,
+        "fetch",
+        lambda *args: '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"/>',
+    )
+    assert explore.sitemap_job_urls(1) == []
+    monkeypatch.setattr(
+        explore,
+        "fetch",
+        lambda *args: (
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://topdev.vn/detail-jobs/dev-123</loc></url></urlset>'
+        ),
+    )
+    assert explore.sitemap_job_urls(1) == ["https://topdev.vn/detail-jobs/dev-123"]
+
+
+def test_sitemap_rejects_invalid_or_unexpected_content(monkeypatch):
+    import pytest
+    from ingestion import explore
+
+    for response in (
+        "<html></html>",
+        "<urlset>",
+        "<urlset><url><loc>https://example.com/</loc></url></urlset>",
+    ):
+        monkeypatch.setattr(explore, "fetch", lambda *args, response=response: response)
+        with pytest.raises(ValueError):
+            explore.sitemap_job_urls(1)
