@@ -89,3 +89,11 @@ precommit: ## Install git hooks
 
 clean: ## Remove containers AND volumes (destructive)
 	docker compose down -v
+
+# The Airflow profile is opt-in; launchd remains the daily scheduler.
+airflow-up: init ## Start Airflow separately from the daily launchd pipeline
+	$(VENV)/bin/python scripts/airflow_init_env.py
+	docker compose --profile airflow up -d --build
+
+airflow-down: ## Stop Airflow without stopping the warehouse
+	docker compose --profile airflow stop airflow-scheduler airflow-webserver airflow-postgres

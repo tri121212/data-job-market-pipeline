@@ -211,3 +211,9 @@ Skill demand dùng first_seen_dt cho cửa sổ 7/30 ngày; salary nhóm riêng 
 ## 17. Tài liệu dbt ngày 12
 
 `dbt docs generate` tạo catalog trong `dbt/target/` (không commit); `make dbt-docs` tạo và phục vụ trang docs. 12 model có mô tả và lineage trong manifest. Xem [day-12-report.md](day-12-report.md).
+
+## Thử nghiệm Airflow ngày 13 (chưa xác nhận hoàn thành)
+
+Đã thêm profile Compose `airflow`, PostgreSQL metadata riêng, image Airflow và DAG `job_market_pipeline` chạy **thủ công**. DAG gọi crawler một trang → loader → dbt deps, freshness và build; ngày thực thi/backfill theo `ds` thuộc ngày 14. Chưa xác nhận chạy end-to-end; xem [báo cáo ngày 13](day-13-report.md). launchd vẫn là lịch 7:00; không chạy DAG thủ công cùng lúc với launchd vì chưa có khóa liên tiến trình.
+
+`make airflow-up` tạo `.env.airflow` chứa mật khẩu ngẫu nhiên và bật profile; `make airflow-down` chỉ dừng các dịch vụ Airflow. `.env.airflow` bị gitignore và cần giữ riêng. Web UI dự kiến ở `http://localhost:8080`. Không xóa volume metadata khi dừng dịch vụ.
