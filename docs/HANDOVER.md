@@ -12,7 +12,7 @@
 | Luồng | sitemap → JSON-LD → MinIO JSONL → Postgres `raw` (JSONB) → dbt staging → dimensions → facts → marts phân tích |
 | Chạy thật | `launchd` 7:00 hằng ngày, $0/tháng · hoặc `make ingest` |
 | Đã có | ingestion, loader idempotent, 2 staging model, 4 dimension, 2 fact, 4 mart, 56 dbt test, 75 pytest (gồm test Postgres khi cấu hình DSN), CI xanh, log JSON |
-| Chưa có | Airflow, Metabase, dashboard, streaming (project 2) |
+| Chưa có | Metabase, dashboard, streaming (project 2) |
 
 ## 2. Kiến trúc hiện tại
 
@@ -25,7 +25,7 @@ launchd 7:00 ─► scripts/daily_pipeline.sh
                  └─ make dbt-build → analytics_staging.stg_* (view) + 19 test
 ```
 
-Điều phối thật là **launchd**, không phải Airflow (sơ đồ trong README là mục tiêu, chưa xây).
+Điều phối hằng ngày là **launchd**; Airflow đã có DAG chạy thủ công, chưa thay lịch launchd.
 
 **Quy ước object** (bucket `raw`, hiện 705 object):
 
@@ -170,7 +170,7 @@ Coverage: `filter.py` **100%**, `explore.py` **62%** (CLI/fetch chưa test, mụ
 
 1. `dt` vẫn là partition load gần nhất; `first_seen_dt` giữ partition sớm nhất đã thấy. Không dùng `dt` cho time-series.
 2. Đã lưu URL lỗi để chạy lại theo partition; các trang cũ không lưu URL lỗi cần kiểm tra lại. Chạy lại partition cũ phải chỉ rõ `--date`.
-3. Đã có dimensions, facts, marts và tài liệu dbt; Airflow và dashboard còn ở roadmap.
+3. Đã có dimensions, facts, marts và tài liệu dbt; Airflow đã có DAG thủ công; dashboard còn ở roadmap.
 4. DB có 104 dòng tại thời điểm backfill; 283 sitemap XML rỗng vẫn nằm trong state cũ. Code mới phân biệt rỗng hợp lệ với XML lỗi; state cũ chỉ thay đổi khi chạy lại partition. Volume còn hạn chế.
 5. `dbt source freshness` đã nối vào daily script; cần kiểm chứng lượt chạy theo lịch tiếp theo.
 
@@ -212,8 +212,8 @@ Skill demand dùng first_seen_dt cho cửa sổ 7/30 ngày; salary nhóm riêng 
 
 `dbt docs generate` tạo catalog trong `dbt/target/` (không commit); `make dbt-docs` tạo và phục vụ trang docs. 12 model có mô tả và lineage trong manifest. Xem [day-12-report.md](day-12-report.md).
 
-## Thử nghiệm Airflow ngày 13 (chưa xác nhận hoàn thành)
+## Airflow ngày 13
 
-Đã thêm profile Compose `airflow`, PostgreSQL metadata riêng, image Airflow và DAG `job_market_pipeline` chạy **thủ công**. DAG gọi crawler một trang → loader → dbt deps, freshness và build; ngày thực thi/backfill theo `ds` thuộc ngày 14. Chưa xác nhận chạy end-to-end; xem [báo cáo ngày 13](day-13-report.md). launchd vẫn là lịch 7:00; không chạy DAG thủ công cùng lúc với launchd vì chưa có khóa liên tiến trình.
+Đã thêm profile Compose `airflow`, PostgreSQL metadata riêng, image Airflow và DAG `job_market_pipeline` chạy **thủ công**. DAG gọi crawler một trang → loader → dbt deps, freshness và build; ngày thực thi/backfill theo `ds` thuộc ngày 14. Đã chạy DAG thành công; trang sitemap đã được xử lý trước nên task scrape không tải trang mới. Xem [báo cáo ngày 13](day-13-report.md). launchd vẫn là lịch 7:00; không chạy DAG thủ công cùng lúc với launchd vì chưa có khóa liên tiến trình.
 
 `make airflow-up` tạo `.env.airflow` chứa mật khẩu ngẫu nhiên và bật profile; `make airflow-down` chỉ dừng các dịch vụ Airflow. `.env.airflow` bị gitignore và cần giữ riêng. Web UI dự kiến ở `http://localhost:8080`. Không xóa volume metadata khi dừng dịch vụ.

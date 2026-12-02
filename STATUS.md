@@ -7,7 +7,7 @@
 
 | Chỉ số | Giá trị |
 |---|---|
-| Roadmap | **12 / 24 ngày** (50%) · khởi động 2026-11-24 |
+| Roadmap | **13 / 24 ngày** (54%) · khởi động 2026-11-24 |
 | Git | `main` tuyến tính, không nhánh; 1 commit/việc |
 | Test | 76 pytest (gồm 1 test Postgres cô lập khi cấu hình DSN) + 69 node dbt (1 seed, 12 model, 56 test) |
 | CI | 2 job, Run #1–#2 SUCCESS, badge *passing* |
@@ -32,7 +32,7 @@
 | 10 | Facts (`fct_job_postings`, `fct_job_skills`) | ✅ |
 | 11 | Marts + 1 model incremental | ✅ |
 | 12 | dbt docs + lineage | ✅ |
-| 13 | Airflow trong compose + DAG đầu tiên | 🟡 đã viết cấu hình và DAG; chờ kiểm chứng end-to-end |
+| 13 | Airflow trong compose + DAG đầu tiên | ✅ chạy thủ công thành công |
 | 14 | Incremental & backfill theo `{{ ds }}` | ⬜ |
 | 15 | Schedule, retry, alert | ⬜ |
 | 16 | Metabase dashboard + ảnh | ⬜ |
@@ -87,4 +87,4 @@ Bằng chứng chi tiết: [docs/HANDOVER.md](docs/HANDOVER.md) mục 3 (dữ li
 
 - **2026-12-02** — ngày 12: mô tả dbt models/cột chính, tạo catalog và kiểm tra lineage; xem [báo cáo ngày 12](docs/day-12-report.md).
 
-- **2026-12-02** — ngày 13 đang triển khai: Airflow profile riêng, DAG chạy thủ công; tải image để kiểm chứng thực tế. Xem [báo cáo ngày 13](docs/day-13-report.md).
+- **2026-12-02** — ngày 13: Airflow profile riêng, DAG thủ công chạy thành công; scrape không crawl lại trang đã xong, loader upsert 77 dòng và dbt PASS=69. Xem [báo cáo ngày 13](docs/day-13-report.md).
