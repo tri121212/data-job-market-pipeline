@@ -39,6 +39,82 @@ services:
       timeout: 3s
       retries: 12
 
+
+  airflow-postgres:
+    profiles: [airflow]
+    image: postgres:16
+    env_file: .env.airflow
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      - airflow-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airflow -d airflow"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+
+  airflow-init:
+    profiles: [airflow]
+    build:
+      context: .
+      dockerfile: docker/airflow/Dockerfile
+    image: djm-airflow:2.9.3
+    env_file: [.env.airflow, .env]
+    environment: &airflow-env
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      S3_ENDPOINT: http://minio:9000
+    depends_on:
+      airflow-postgres:
+        condition: service_healthy
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - >-
+        airflow db migrate &&
+        (airflow users list | grep -q "$$AIRFLOW_ADMIN_USER" ||
+        airflow users create --username "$$AIRFLOW_ADMIN_USER" --password "$$AIRFLOW_ADMIN_PASSWORD"
+        --firstname Local --lastname Admin --role Admin --email admin@example.invalid)
+
+  airflow-webserver:
+    profiles: [airflow]
+    image: djm-airflow:2.9.3
+    env_file: [.env.airflow, .env]
+    environment: *airflow-env
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes: &airflow-volumes
+      - ./dags:/opt/airflow/dags:ro
+      - ./ingestion:/opt/pipeline/ingestion:ro
+      - ./dbt:/opt/pipeline/dbt
+      - airflow-logs:/opt/airflow/logs
+    command: webserver
+
+  airflow-scheduler:
+    profiles: [airflow]
+    image: djm-airflow:2.9.3
+    env_file: [.env.airflow, .env]
+    environment: *airflow-env
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    volumes: *airflow-volumes
+    command: scheduler
+
 volumes:
   pgdata:
   miniodata:
+  airflow-pgdata:
+  airflow-logs:
