@@ -20,6 +20,8 @@ models:
       +schema: marts
     facts:
       +schema: marts
+    marts:
+      +schema: marts
 
 seeds:
   dbt_job_market:

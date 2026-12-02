@@ -9,10 +9,10 @@
 |---|---|
 | Mục tiêu | Trả lời: **skill nào hot · lương theo level/skill · công ty nào tuyển nhiều** (thị trường IT VN) |
 | Nguồn | TopDev (ITviec/TopCV/JobStreet bị Cloudflare 403) |
-| Luồng | sitemap → JSON-LD → MinIO JSONL → Postgres `raw` (JSONB) → dbt staging → dimensions → facts → **(chưa)** marts phân tích |
+| Luồng | sitemap → JSON-LD → MinIO JSONL → Postgres `raw` (JSONB) → dbt staging → dimensions → facts → marts phân tích |
 | Chạy thật | `launchd` 7:00 hằng ngày, $0/tháng · hoặc `make ingest` |
-| Đã có | ingestion, loader idempotent, 2 staging model, 4 dimension, 2 fact, 47 dbt test, 75 pytest (gồm test Postgres khi cấu hình DSN), CI xanh, log JSON |
-| Chưa có | marts phân tích, Airflow, Metabase, dashboard, streaming (project 2) |
+| Đã có | ingestion, loader idempotent, 2 staging model, 4 dimension, 2 fact, 4 mart, 56 dbt test, 75 pytest (gồm test Postgres khi cấu hình DSN), CI xanh, log JSON |
+| Chưa có | Airflow, Metabase, dashboard, streaming (project 2) |
 
 ## 2. Kiến trúc hiện tại
 
@@ -162,7 +162,7 @@ Không cover: loader↔MinIO, crawl thật, freshness của dữ liệu thật, 
 
 **75 pytest:** có 1 test tích hợp Postgres chạy khi cấu hình `TEST_POSTGRES_DSN`; CI chạy test đó trong job dbt.
 Coverage: `filter.py` **100%**, `explore.py` **62%** (CLI/fetch chưa test, mục tiêu roadmap 80%).
-**dbt:** 56 node (1 seed + 8 model + 47 test), `PASS=56`.
+**dbt:** 69 node (1 seed + 12 model + 56 test), `PASS=69`.
 
 ## 11. Nợ kỹ thuật
 
@@ -170,7 +170,7 @@ Coverage: `filter.py` **100%**, `explore.py` **62%** (CLI/fetch chưa test, mụ
 
 1. `dt` vẫn là partition load gần nhất; `first_seen_dt` giữ partition sớm nhất đã thấy. Không dùng `dt` cho time-series.
 2. Đã lưu URL lỗi để chạy lại theo partition; các trang cũ không lưu URL lỗi cần kiểm tra lại. Chạy lại partition cũ phải chỉ rõ `--date`.
-3. Đã có dimensions và facts; chưa có marts phân tích.
+3. Đã có dimensions, facts và marts; cần hoàn thiện tài liệu dbt và lineage.
 4. DB có 104 dòng tại thời điểm backfill; 283 sitemap XML rỗng vẫn nằm trong state cũ. Code mới phân biệt rỗng hợp lệ với XML lỗi; state cũ chỉ thay đổi khi chạy lại partition. Volume còn hạn chế.
 5. `dbt source freshness` đã nối vào daily script; cần kiểm chứng lượt chạy theo lịch tiếp theo.
 
@@ -203,3 +203,7 @@ Bốn bảng `analytics_marts.dim_company`, `dim_skill`, `dim_location`, `dim_da
 ## 15. Facts ngày 10
 
 `fct_job_postings` có một dòng/job và khóa đến company, location, date; `fct_job_skills` có một dòng/(job, skill). Đã test grain, khóa và quan hệ. Xem [day-10-report.md](day-10-report.md).
+
+## 16. Marts ngày 11
+
+Skill demand dùng first_seen_dt cho cửa sổ 7/30 ngày; salary nhóm riêng theo currency và salary_unit; top companies đếm job và skill. `mart_job_first_seen` incremental theo last_seen_at, có test đối chiếu facts. Mô hình giả định timestamp cập nhật không lùi; nếu lệch cần full refresh. Chi tiết: [day-11-report.md](day-11-report.md).

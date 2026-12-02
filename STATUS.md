@@ -7,12 +7,12 @@
 
 | Chỉ số | Giá trị |
 |---|---|
-| Roadmap | **10 / 24 ngày** (~42%) · khởi động 2026-11-24 |
+| Roadmap | **11 / 24 ngày** (~46%) · khởi động 2026-11-24 |
 | Git | `main` tuyến tính, không nhánh; 1 commit/việc |
-| Test | 75 pytest (gồm 1 test Postgres cô lập khi cấu hình DSN) + 56 node dbt (1 seed, 8 model, 47 test) |
+| Test | 75 pytest (gồm 1 test Postgres cô lập khi cấu hình DSN) + 69 node dbt (1 seed, 12 model, 56 test) |
 | CI | 2 job, Run #1–#2 SUCCESS, badge *passing* |
 | Tự động hoá | launchd 7:00, `runs=5`, `last exit code=0` |
-| Output phân tích | đã có dimensions và facts; marts phân tích chưa có |
+| Output phân tích | đã có dimensions, facts và marts phân tích |
 
 ## 2. Bảng 24 ngày
 
@@ -30,8 +30,8 @@
 | 8 | Staging hoàn chỉnh (location/level/alias) | ✅ |
 | 9 | Dimensions (`dim_company/skill/location/date`) | ✅ |
 | 10 | Facts (`fct_job_postings`, `fct_job_skills`) | ✅ |
-| 11 | Marts + 1 model incremental | ⬜ **kế tiếp** |
-| 12 | dbt docs + lineage | ⬜ |
+| 11 | Marts + 1 model incremental | ✅ |
+| 12 | dbt docs + lineage | ⬜ **kế tiếp** |
 | 13 | Airflow trong compose + DAG đầu tiên | ⬜ |
 | 14 | Incremental & backfill theo `{{ ds }}` | ⬜ |
 | 15 | Schedule, retry, alert | ⬜ |
@@ -82,3 +82,5 @@ Bằng chứng chi tiết: [docs/HANDOVER.md](docs/HANDOVER.md) mục 3 (dữ li
 - **2026-12-02** — ngày 9: 4 dimension, kiểm tra khóa và đối chiếu staging; xem [báo cáo ngày 9](docs/day-09-report.md).
 
 - **2026-12-02** — ngày 10: hai facts, kiểm thử grain và relationships; DB đối chiếu 104 posting và 337 job–skill. Xem [báo cáo ngày 10](docs/day-10-report.md).
+
+- **2026-12-02** — ngày 11: ba marts phân tích và một model incremental; chạy lại và đối chiếu với facts. Xem [báo cáo ngày 11](docs/day-11-report.md).
