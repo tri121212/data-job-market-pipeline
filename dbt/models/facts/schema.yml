@@ -1,44 +1,54 @@
 version: 2
 models:
   - name: fct_job_postings
+    description: Một dòng cho mỗi tin tuyển dụng, chứa khóa dimension và số đo lương.
     columns:
       - name: source_id
+        description: ID tin tuyển dụng; khóa tự nhiên trong raw.
         data_tests: [unique, not_null]
       - name: company_key
+        description: Khóa đại diện công ty.
         data_tests:
           - not_null
           - relationships:
               arguments: {to: "ref('dim_company')", field: company_key}
       - name: location_key
+        description: Khóa đại diện nhóm địa điểm.
         data_tests:
           - not_null
           - relationships:
               arguments: {to: "ref('dim_location')", field: location_key}
       - name: first_seen_date_key
+        description: Ngày partition sớm nhất hệ thống quan sát tin, không phải ngày đăng.
         data_tests:
           - not_null
           - relationships:
               arguments: {to: "ref('dim_date')", field: date_key}
       - name: posted_date_key
+        description: Ngày đăng theo nguồn; có thể thiếu.
         data_tests:
           - relationships:
               arguments: {to: "ref('dim_date')", field: date_key}
       - name: valid_through_date_key
+        description: Ngày hết hạn theo nguồn; có thể thiếu.
         data_tests:
           - relationships:
               arguments: {to: "ref('dim_date')", field: date_key}
   - name: fct_job_skills
+    description: Một dòng cho mỗi cặp tin tuyển dụng và kỹ năng đã chuẩn hóa.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
             combination_of_columns: [source_id, skill_key]
     columns:
       - name: source_id
+        description: ID tin tuyển dụng; khóa tự nhiên trong raw.
         data_tests:
           - not_null
           - relationships:
               arguments: {to: "ref('fct_job_postings')", field: source_id}
       - name: skill_key
+        description: Khóa đại diện skill đã chuẩn hóa.
         data_tests:
           - not_null
           - relationships:

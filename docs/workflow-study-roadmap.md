@@ -53,7 +53,7 @@ Một job ví dụ: hệ thống lấy ID số cuối URL làm `source_id`, gi�
 | Ngày 9 | Dimensions | `dim_company`, `dim_skill`, `dim_location`, `dim_date`: bảng mô tả các thực thể; học key và grain. | ✅ Đã làm |
 | Ngày 10 | Facts | `fct_job_postings`, `fct_job_skills`: bảng sự kiện và liên kết job–skill; học quan hệ fact–dimension. | ✅ Đã làm |
 | Ngày 11 | Marts và incremental | Tạo bảng phục vụ câu hỏi phân tích, ít nhất một model incremental; học cập nhật từng phần và kiểm tra chạy lại. | ✅ Đã làm |
-| Ngày 12 | dbt docs và lineage | Mô tả model/cột, tạo và xem quan hệ phụ thuộc. Lệnh `make dbt-docs` đã được sửa; công việc tài liệu model vẫn ở phía trước. | 🟡 Công cụ có, nội dung chưa hoàn tất |
+| Ngày 12 | dbt docs và lineage | Mô tả model/cột chính, tạo catalog và kiểm tra quan hệ phụ thuộc. | ✅ Đã làm |
 | Ngày 13–15 | Airflow, backfill, lịch/retry/alert | DAG điều phối theo ngày, có thể chạy lại, theo dõi lỗi. Hiện đang dùng launchd. | ⬜ Chưa làm |
 | Ngày 16–18 | Metabase, chất lượng và demo | Dashboard, cảnh báo dữ liệu mới, hoàn thiện README/demo. | ⬜ Chưa làm |
 | Ngày 19–22 | Streaming: Kafka → Spark → dashboard | Nhánh học/project thứ hai theo roadmap gốc; chỉ làm khi đi tới giai đoạn này. | ⬜ Chưa làm |

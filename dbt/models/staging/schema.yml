@@ -23,7 +23,7 @@ models:
               config:
                 where: "currency is not null"
       - name: salary_min
-        description: Minimum monthly salary in the posting currency
+        description: Mức lương tối thiểu theo loại tiền và đơn vị thời gian nguồn cung cấp.
       - name: is_active
         data_tests:
           - not_null

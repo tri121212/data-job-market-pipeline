@@ -7,7 +7,7 @@
 
 | Chỉ số | Giá trị |
 |---|---|
-| Roadmap | **11 / 24 ngày** (~46%) · khởi động 2026-11-24 |
+| Roadmap | **12 / 24 ngày** (50%) · khởi động 2026-11-24 |
 | Git | `main` tuyến tính, không nhánh; 1 commit/việc |
 | Test | 75 pytest (gồm 1 test Postgres cô lập khi cấu hình DSN) + 69 node dbt (1 seed, 12 model, 56 test) |
 | CI | 2 job, Run #1–#2 SUCCESS, badge *passing* |
@@ -31,8 +31,8 @@
 | 9 | Dimensions (`dim_company/skill/location/date`) | ✅ |
 | 10 | Facts (`fct_job_postings`, `fct_job_skills`) | ✅ |
 | 11 | Marts + 1 model incremental | ✅ |
-| 12 | dbt docs + lineage | ⬜ **kế tiếp** |
-| 13 | Airflow trong compose + DAG đầu tiên | ⬜ |
+| 12 | dbt docs + lineage | ✅ |
+| 13 | Airflow trong compose + DAG đầu tiên | ⬜ **kế tiếp** |
 | 14 | Incremental & backfill theo `{{ ds }}` | ⬜ |
 | 15 | Schedule, retry, alert | ⬜ |
 | 16 | Metabase dashboard + ảnh | ⬜ |
@@ -84,3 +84,5 @@ Bằng chứng chi tiết: [docs/HANDOVER.md](docs/HANDOVER.md) mục 3 (dữ li
 - **2026-12-02** — ngày 10: hai facts, kiểm thử grain và relationships; DB đối chiếu 104 posting và 337 job–skill. Xem [báo cáo ngày 10](docs/day-10-report.md).
 
 - **2026-12-02** — ngày 11: ba marts phân tích và một model incremental; chạy lại và đối chiếu với facts. Xem [báo cáo ngày 11](docs/day-11-report.md).
+
+- **2026-12-02** — ngày 12: mô tả dbt models/cột chính, tạo catalog và kiểm tra lineage; xem [báo cáo ngày 12](docs/day-12-report.md).
