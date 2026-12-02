@@ -1,24 +1,35 @@
 version: 2
 models:
   - name: dim_company
+    description: Một dòng cho mỗi công ty theo nguồn và ID; nếu thiếu ID dùng tên làm dự phòng.
     columns:
       - name: company_key
+        description: Khóa đại diện công ty.
         data_tests: [unique, not_null]
       - name: company
+        description: Tên công ty trong bản ghi được chọn.
         data_tests: [not_null]
   - name: dim_skill
+    description: Một dòng cho mỗi kỹ năng đã chuẩn hóa trong staging.
     columns:
       - name: skill_key
+        description: Khóa đại diện skill đã chuẩn hóa.
         data_tests: [unique, not_null]
       - name: skill
+        description: Tên skill sau ánh xạ alias.
         data_tests: [unique, not_null]
   - name: dim_location
+    description: Một dòng cho mỗi nhóm địa điểm trong staging.
     columns:
       - name: location_key
+        description: Khóa đại diện nhóm địa điểm.
         data_tests: [unique, not_null]
       - name: location
+        description: Nhóm địa điểm chuẩn hóa.
         data_tests: [unique, not_null]
   - name: dim_date
+    description: Một dòng cho mỗi ngày bao phủ các ngày quan sát, đăng và hết hạn.
     columns:
       - name: date_key
+        description: Ngày lịch được dùng làm khóa.
         data_tests: [unique, not_null]

@@ -1,21 +1,29 @@
 version: 2
 models:
   - name: mart_skill_demand
+    description: Số tin được quan sát lần đầu theo skill trong 7 và 30 ngày, tính cả hôm nay.
     columns:
       - name: skill_key
+        description: Khóa đại diện skill đã chuẩn hóa.
         data_tests: [unique, not_null]
   - name: mart_salary_by_skill
+    description: Thống kê salary_mid theo skill, loại tiền và đơn vị thời gian; chỉ tính tin có đủ thông tin.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
             combination_of_columns: [skill_key, currency, salary_unit]
   - name: mart_top_companies
+    description: Số tin và số skill phân biệt theo công ty trong mẫu hiện có.
     columns:
       - name: company_key
+        description: Khóa đại diện công ty.
         data_tests: [unique, not_null]
   - name: mart_job_first_seen
+    description: Bảng incremental theo ID tin, lưu ngày đầu quan sát và thời điểm cập nhật gần nhất.
     columns:
       - name: source_id
+        description: ID tin tuyển dụng; khóa tự nhiên trong raw.
         data_tests: [unique, not_null]
       - name: first_seen_date_key
+        description: Ngày partition sớm nhất hệ thống quan sát tin, không phải ngày đăng.
         data_tests: [not_null]
