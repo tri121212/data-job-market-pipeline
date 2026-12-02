@@ -9,10 +9,10 @@
 |---|---|
 | Roadmap | **9 / 24 ngày** (~37%) · khởi động 2026-11-24 |
 | Git | `main` tuyến tính, không nhánh; 1 commit/việc |
-| Test | 75 pytest (gồm 1 test Postgres cô lập khi cấu hình DSN) + 22 node dbt (1 seed, 2 model, 19 test) |
+| Test | 75 pytest (gồm 1 test Postgres cô lập khi cấu hình DSN) + 39 node dbt (1 seed, 6 model, 32 test) |
 | CI | 2 job, Run #1–#2 SUCCESS, badge *passing* |
 | Tự động hoá | launchd 7:00, `runs=5`, `last exit code=0` |
-| Output phân tích | **chưa có** (chưa có dims/facts/marts) |
+| Output phân tích | đã có 4 dimensions; facts/marts chưa có |
 
 ## 2. Bảng 24 ngày
 
@@ -28,8 +28,8 @@
 | 6 | Logging JSON + config env + README | ✅ |
 | 7 | dbt init + `stg_job_postings` | ✅ |
 | 8 | Staging hoàn chỉnh (location/level/alias) | ✅ |
-| 9 | Dimensions (`dim_company/skill/location/date`) | ⬜ **kế tiếp** |
-| 10 | Facts (`fct_job_postings`, `fct_job_skills`) | ⬜ |
+| 9 | Dimensions (`dim_company/skill/location/date`) | ✅ |
+| 10 | Facts (`fct_job_postings`, `fct_job_skills`) | ⬜ **kế tiếp** |
 | 11 | Marts + 1 model incremental | ⬜ |
 | 12 | dbt docs + lineage | ⬜ |
 | 13 | Airflow trong compose + DAG đầu tiên | ⬜ |
@@ -78,3 +78,5 @@ Bằng chứng chi tiết: [docs/HANDOVER.md](docs/HANDOVER.md) mục 3 (dữ li
 - **2026-12-02** — kiểm tra 480 sitemap; 283 XML rỗng xác nhận lần hai, retry URL trang 124 thành công; DB 104 job, dbt PASS=22. Chi tiết và giới hạn: [báo cáo Phase 1](docs/phase-01-report.md).
 
 - **2026-12-02** — kiểm tra XML sitemap, nhận diện sitemap rỗng hợp lệ và nối freshness vào daily script; state lịch sử chưa thay đổi. Chi tiết: [báo cáo ổn định pipeline](docs/pipeline-stability-report.md).
+
+- **2026-12-02** — ngày 9: 4 dimension, kiểm tra khóa và đối chiếu staging; xem [báo cáo ngày 9](docs/day-09-report.md).
