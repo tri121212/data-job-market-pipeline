@@ -54,7 +54,7 @@ Một job ví dụ: hệ thống lấy ID số cuối URL làm `source_id`, gi�
 | Ngày 10 | Facts | `fct_job_postings`, `fct_job_skills`: bảng sự kiện và liên kết job–skill; học quan hệ fact–dimension. | ✅ Đã làm |
 | Ngày 11 | Marts và incremental | Tạo bảng phục vụ câu hỏi phân tích, ít nhất một model incremental; học cập nhật từng phần và kiểm tra chạy lại. | ✅ Đã làm |
 | Ngày 12 | dbt docs và lineage | Mô tả model/cột chính, tạo catalog và kiểm tra quan hệ phụ thuộc. | ✅ Đã làm |
-| Ngày 13–15 | Airflow, backfill, lịch/retry/alert | Ngày 13–14 đã có DAG và replay thủ công theo ngày; launchd vẫn chạy 7:00. Ngày 15 có lịch mặc định tắt, retry và email Airflow thử với SMTP giả; Gmail thật còn chờ cấu hình. | 🟡 Đang làm |
+| Ngày 13–15 | Airflow, backfill, lịch/retry/alert | Ngày 13–14 đã có DAG và replay thủ công theo ngày; launchd vẫn chạy 7:00. Ngày 15 có lịch mặc định tắt, retry và email Airflow đã thử Gmail thật; SLA 1 giờ đã cấu hình, lịch vẫn tắt và SLA chưa kiểm chứng với scheduler. | 🟡 Đang làm |
 | Ngày 16–18 | Metabase, chất lượng và demo | Dashboard, cảnh báo dữ liệu mới, hoàn thiện README/demo. | ⬜ Chưa làm |
 | Ngày 19–22 | Streaming: Kafka → Spark → dashboard | Nhánh học/project thứ hai theo roadmap gốc; chỉ làm khi đi tới giai đoạn này. | ⬜ Chưa làm |
 | Ngày 23–24 | CI và portfolio | CI 2 job đã có; hoàn thiện portfolio/video/bullet CV còn lại. | 🟡 CI đã làm sớm |

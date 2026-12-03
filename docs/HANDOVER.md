@@ -226,8 +226,10 @@ DAG giữ `schedule=None`, `catchup=False`, `max_active_runs=1`: chạy thủ c�
 
 ## Ngày 15 — lịch và retry (một phần)
 
-DAG mặc định không có lịch; nếu `DJM_AIRFLOW_ENABLE_SCHEDULE=1` trong môi trường Airflow, lịch dự kiến là 23:00 giờ Việt Nam, `catchup=False`, tối đa một DAG run, mỗi task retry tối đa 3 lần sau 5 phút. Lịch chưa bật, launchd 7:00 vẫn hoạt động. Chỉ cân nhắc bật sau khi ngăn chạy đồng thời với launchd và kiểm chứng môi trường; lịch Airflow không thay thế clock guard của daily script. Kênh nhận cảnh báo và kiểm chứng gửi thực tế còn chờ chủ dự án chọn.
+DAG mặc định không có lịch; nếu `DJM_AIRFLOW_ENABLE_SCHEDULE=1` trong môi trường Airflow, lịch dự kiến là 23:00 giờ Việt Nam, `catchup=False`, tối đa một DAG run, mỗi task retry tối đa 3 lần sau 5 phút. Lịch chưa bật, launchd 7:00 vẫn hoạt động. Chỉ cân nhắc bật sau khi ngăn chạy đồng thời với launchd và kiểm chứng môi trường; lịch Airflow không thay thế clock guard của daily script. Gmail đã cấu hình và chủ dự án xác nhận nhận cảnh báo lỗi sau ba lần retry trong phép thử cô lập.
+
+SLA của task dbt cuối DAG được đặt 1 giờ tính từ thời điểm logic của lượt chạy theo lịch. SLA Airflow 2.9 không áp dụng cho lượt chạy thủ công và có giới hạn với task chưa từng thành công; chưa kiểm chứng SLA bằng scheduler và email thật. Lịch 23:00 vẫn tắt.
 
 ### Cảnh báo email Airflow
 
-Khi cấu hình `DJM_ALERT_EMAIL`, các task DAG gửi email nếu thất bại sau khi hết retry; không gửi lúc retry. Dùng SMTP của Airflow, cấu hình Gmail tại `.env.airflow` như [báo cáo ngày 15](day-15-report.md). Chưa cấu hình và gửi thử tới Gmail thật. Cảnh báo này **không bao phủ job launchd 7:00**, lỗi scheduler ngừng hoặc máy tắt. Airflow 2.9 hỗ trợ cấu hình SMTP bằng biến môi trường; cách cấu hình này được cảnh báo sẽ ngừng hỗ trợ trong Airflow 3.
+Khi cấu hình `DJM_ALERT_EMAIL`, các task DAG gửi email nếu thất bại sau khi hết retry; không gửi lúc retry. Dùng SMTP của Airflow, cấu hình Gmail tại `.env.airflow` như [báo cáo ngày 15](day-15-report.md). Gmail đã được cấu hình; chủ dự án xác nhận đã nhận thư thử và cảnh báo từ task thất bại sau ba lần retry cô lập. Cảnh báo này **không bao phủ job launchd 7:00**, lỗi scheduler ngừng hoặc máy tắt. Airflow 2.9 hỗ trợ cấu hình SMTP bằng biến môi trường; cách cấu hình này được cảnh báo sẽ ngừng hỗ trợ trong Airflow 3.
