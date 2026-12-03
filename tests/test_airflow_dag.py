@@ -18,10 +18,11 @@ def test_dag_is_manual_and_tasks_are_ordered(monkeypatch):
             return False
 
     class FakeTask:
-        def __init__(self, task_id, bash_command):
+        def __init__(self, task_id, bash_command, **kwargs):
             self.task_id = task_id
             self.bash_command = bash_command
             self.next_task = None
+            self.options = kwargs
 
         def __rshift__(self, other):
             self.next_task = other
@@ -69,6 +70,7 @@ def test_dag_is_manual_and_tasks_are_ordered(monkeypatch):
     assert "ingestion.load" in module.load.bash_command
     assert "dbt source freshness" in module.dbt.bash_command
     assert "dbt build" in module.dbt.bash_command
+    assert module.dbt.options["sla"].total_seconds() == 3600
 
     monkeypatch.setenv("DJM_AIRFLOW_ENABLE_SCHEDULE", "1")
     monkeypatch.setenv("DJM_ALERT_EMAIL", "test@example.invalid")

@@ -49,6 +49,7 @@ with DAG(
     )
     dbt = BashOperator(
         task_id="dbt",
+        sla=timedelta(hours=1),
         bash_command=(
             "cd /opt/pipeline/dbt && "
             "/home/airflow/pipeline-venv/bin/dbt deps --profiles-dir . && "
