@@ -168,11 +168,11 @@ Coverage: `filter.py` **100%**, `explore.py` **62%** (CLI/fetch chưa test, mụ
 
 **P0**
 
-1. `dt` vẫn là partition load gần nhất; `first_seen_dt` giữ partition sớm nhất đã thấy. Không dùng `dt` cho time-series.
+1. `dt` là partition mới nhất theo ngày; `first_seen_dt` giữ partition sớm nhất đã thấy. Replay partition cũ không thay payload của partition mới hơn; `last_seen_at` vẫn cập nhật khi replay. Không dùng `dt` cho time-series.
 2. Đã lưu URL lỗi để chạy lại theo partition; các trang cũ không lưu URL lỗi cần kiểm tra lại. Chạy lại partition cũ phải chỉ rõ `--date`.
 3. Đã có dimensions, facts, marts và tài liệu dbt; Airflow đã có DAG thủ công; dashboard còn ở roadmap.
 4. DB có 104 dòng tại thời điểm backfill; 283 sitemap XML rỗng vẫn nằm trong state cũ. Code mới phân biệt rỗng hợp lệ với XML lỗi; state cũ chỉ thay đổi khi chạy lại partition. Volume còn hạn chế.
-5. `dbt source freshness` đã nối vào daily script; cần kiểm chứng lượt chạy theo lịch tiếp theo.
+5. `dbt source freshness` đã nối vào daily script; lượt launchd ngày 03/12 PASS.
 
 **P1:** `ensure_bucket` bỏ qua `Settings` · `config.sitemap_page_url` chết +
 URL hardcode trong `explore.py` · `reclassify` không cập nhật Postgres ·
@@ -217,3 +217,9 @@ Skill demand dùng first_seen_dt cho cửa sổ 7/30 ngày; salary nhóm riêng 
 Đã thêm profile Compose `airflow`, PostgreSQL metadata riêng, image Airflow và DAG `job_market_pipeline` chạy **thủ công**. DAG gọi crawler một trang → loader → dbt deps, freshness và build; ngày thực thi/backfill theo `ds` thuộc ngày 14. Đã chạy DAG thành công; trang sitemap đã được xử lý trước nên task scrape không tải trang mới. Xem [báo cáo ngày 13](day-13-report.md). launchd vẫn là lịch 7:00; không chạy DAG thủ công cùng lúc với launchd vì chưa có khóa liên tiến trình.
 
 `make airflow-up` tạo `.env.airflow` chứa mật khẩu ngẫu nhiên và bật profile; `make airflow-down` chỉ dừng các dịch vụ Airflow. `.env.airflow` bị gitignore và cần giữ riêng. Web UI dự kiến ở `http://localhost:8080`. Không xóa volume metadata khi dừng dịch vụ.
+
+## Ngày 14 — replay theo ngày
+
+DAG truyền `{{ ds }}` theo múi giờ Việt Nam cho cả hai bước. Ngày hiện tại được crawl; ngày cũ chỉ được load lại khi đã có partition `jobs/dt=.../` trong MinIO; ngày tương lai hoặc partition cũ không tồn tại báo lỗi. Replay partition cũ giữ payload và `dt` mới nhất, nhưng cập nhật `last_seen_at`.
+
+DAG giữ `schedule=None`, `catchup=False`, `max_active_runs=1`: chạy thủ công từng ngày, tránh thay lịch launchd 7:00. `catchup=True` và lịch tự động để ngày 15, sau khi giải quyết chạy chồng với launchd. Dữ liệu crawl mới không thể tái tạo snapshot lịch sử. `airflow dags test` phải dùng metadata Airflow **riêng**, không dùng scheduler thật: xem sự cố và phép kiểm tra trong [day-14-report.md](day-14-report.md).

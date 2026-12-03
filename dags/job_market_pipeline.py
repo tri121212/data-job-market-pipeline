@@ -1,13 +1,14 @@
 """Manually orchestrate the existing TopDev pipeline."""
 
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from airflow import DAG
 from airflow.operators.bash import BashOperator
 
 with DAG(
     dag_id="job_market_pipeline",
-    start_date=datetime(2026, 1, 1),
+    start_date=datetime(2026, 1, 1, tzinfo=ZoneInfo("Asia/Ho_Chi_Minh")),
     schedule=None,
     catchup=False,
     max_active_runs=1,
@@ -17,12 +18,15 @@ with DAG(
         task_id="scrape",
         bash_command=(
             "cd /opt/pipeline && /home/airflow/pipeline-venv/bin/python "
-            "-m ingestion.scrape --pages 1"
+            "-m ingestion.dag_partition --date {{ ds }} --pages 1"
         ),
     )
     load = BashOperator(
         task_id="load",
-        bash_command="cd /opt/pipeline && /home/airflow/pipeline-venv/bin/python -m ingestion.load",
+        bash_command=(
+            "cd /opt/pipeline && /home/airflow/pipeline-venv/bin/python "
+            "-m ingestion.load --date {{ ds }}"
+        ),
     )
     dbt = BashOperator(
         task_id="dbt",
