@@ -46,7 +46,9 @@ def test_dag_is_manual_and_tasks_are_ordered(monkeypatch):
     assert module.dag.options["max_active_runs"] == 1
     assert module.scrape.next_task is module.load
     assert module.load.next_task is module.dbt
-    assert "ingestion.scrape" in module.scrape.bash_command
+    assert "ingestion.dag_partition" in module.scrape.bash_command
+    assert "--date {{ ds }}" in module.scrape.bash_command
+    assert "--date {{ ds }}" in module.load.bash_command
     assert "ingestion.load" in module.load.bash_command
     assert "dbt source freshness" in module.dbt.bash_command
     assert "dbt build" in module.dbt.bash_command

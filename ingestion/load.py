@@ -70,15 +70,15 @@ VALUES (
     %(is_it_job)s, %(filter_reason)s, %(payload)s, %(crawled_at)s
 )
 ON CONFLICT (source_id) DO UPDATE SET
-    dt            = EXCLUDED.dt,
+    dt            = GREATEST(raw.job_postings.dt, EXCLUDED.dt),
     first_seen_dt = LEAST(raw.job_postings.first_seen_dt, EXCLUDED.first_seen_dt),
-    company_id    = EXCLUDED.company_id,
-    title         = EXCLUDED.title,
-    company       = EXCLUDED.company,
-    is_it_job     = EXCLUDED.is_it_job,
-    filter_reason = EXCLUDED.filter_reason,
-    payload       = EXCLUDED.payload,
-    crawled_at    = EXCLUDED.crawled_at,
+    company_id    = CASE WHEN EXCLUDED.dt >= raw.job_postings.dt THEN EXCLUDED.company_id ELSE raw.job_postings.company_id END,
+    title         = CASE WHEN EXCLUDED.dt >= raw.job_postings.dt THEN EXCLUDED.title ELSE raw.job_postings.title END,
+    company       = CASE WHEN EXCLUDED.dt >= raw.job_postings.dt THEN EXCLUDED.company ELSE raw.job_postings.company END,
+    is_it_job     = CASE WHEN EXCLUDED.dt >= raw.job_postings.dt THEN EXCLUDED.is_it_job ELSE raw.job_postings.is_it_job END,
+    filter_reason = CASE WHEN EXCLUDED.dt >= raw.job_postings.dt THEN EXCLUDED.filter_reason ELSE raw.job_postings.filter_reason END,
+    payload       = CASE WHEN EXCLUDED.dt >= raw.job_postings.dt THEN EXCLUDED.payload ELSE raw.job_postings.payload END,
+    crawled_at    = CASE WHEN EXCLUDED.dt >= raw.job_postings.dt THEN EXCLUDED.crawled_at ELSE raw.job_postings.crawled_at END,
     last_seen_at  = now()
 RETURNING (xmax = 0) AS inserted
 """

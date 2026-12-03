@@ -1,15 +1,15 @@
 # STATUS — tiến độ & quyết định
 
-> Cập nhật: **2026-12-02** · Hồ sơ kỹ thuật: [docs/HANDOVER.md](docs/HANDOVER.md) · Luật làm việc: [AGENTS.md](AGENTS.md)
+> Cập nhật: **2026-12-03** · Hồ sơ kỹ thuật: [docs/HANDOVER.md](docs/HANDOVER.md) · Luật làm việc: [AGENTS.md](AGENTS.md)
 > Cập nhật file này vào cuối mỗi ngày làm việc — đừng ghi tiến độ vào README.
 
 ## 1. Tổng quan
 
 | Chỉ số | Giá trị |
 |---|---|
-| Roadmap | **13 / 24 ngày** (54%) · khởi động 2026-11-24 |
+| Roadmap | **14 / 24 ngày** (58%) · khởi động 2026-11-24 |
 | Git | `main` tuyến tính, không nhánh; 1 commit/việc |
-| Test | 76 pytest (gồm 1 test Postgres cô lập khi cấu hình DSN) + 69 node dbt (1 seed, 12 model, 56 test) |
+| Test | 81 pytest (gồm 3 test Postgres cô lập khi cấu hình DSN) + 69 node dbt (1 seed, 12 model, 56 test) |
 | CI | 2 job, Run #1–#2 SUCCESS, badge *passing* |
 | Tự động hoá | launchd 7:00, `runs=5`, `last exit code=0` |
 | Output phân tích | đã có dimensions, facts và marts phân tích |
@@ -33,7 +33,7 @@
 | 11 | Marts + 1 model incremental | ✅ |
 | 12 | dbt docs + lineage | ✅ |
 | 13 | Airflow trong compose + DAG đầu tiên | ✅ chạy thủ công thành công |
-| 14 | Incremental & backfill theo `{{ ds }}` | ⬜ |
+| 14 | Incremental & backfill theo `{{ ds }}` | ✅ replay thủ công 7 ngày trên fixture cô lập |
 | 15 | Schedule, retry, alert | ⬜ |
 | 16 | Metabase dashboard + ảnh | ⬜ |
 | 17 | Data quality + freshness cảnh báo thật | ⬜ |
@@ -51,8 +51,8 @@
 |---|---|---|
 | 1 | `dt` bị ghi đè khi upsert → time-series sai | ✅ đã đối chiếu 104/104 với MinIO |
 | 2 | Page done dù còn URL lỗi → mất dữ liệu im lặng | 🟡 đã retry URL và phân biệt sitemap rỗng; state cũ còn 283 failed_pages, cần chạy lại partition để xác nhận |
-| 3 | Volume 77 dòng, chỉ crawl 40/480 trang/ngày | 🟡 đã kiểm tra 480 trang: 197 có URL, 283 XML rỗng; DB 104 job |
-| 4 | `dbt source freshness` không chạy ở đâu | 🟡 đã nối Makefile/CI và daily script; chờ kiểm chứng lượt chạy theo lịch tiếp theo |
+| 3 | Volume 77 dòng, chỉ crawl 40/480 trang/ngày | 🟡 đã kiểm tra 480 trang: 197 có URL, 283 XML rỗng; DB 107 job ngày 03/12 |
+| 4 | `dbt source freshness` không chạy ở đâu | ✅ lượt launchd 03/12 freshness PASS |
 
 Bằng chứng chi tiết: [docs/HANDOVER.md](docs/HANDOVER.md) mục 3 (dữ liệu) và mục 11 (nợ kỹ thuật).
 
@@ -88,3 +88,5 @@ Bằng chứng chi tiết: [docs/HANDOVER.md](docs/HANDOVER.md) mục 3 (dữ li
 - **2026-12-02** — ngày 12: mô tả dbt models/cột chính, tạo catalog và kiểm tra lineage; xem [báo cáo ngày 12](docs/day-12-report.md).
 
 - **2026-12-02** — ngày 13: Airflow profile riêng, DAG thủ công chạy thành công; scrape không crawl lại trang đã xong, loader upsert 77 dòng và dbt PASS=69. Xem [báo cáo ngày 13](docs/day-13-report.md).
+
+- **2026-12-03** — ngày 14: replay thủ công theo `ds`, bảo vệ payload mới nhất, thử 7 partition cô lập và retry. Có sự cố scheduler nhận lượt thử đầu, 77 dòng thật đổi `last_seen_at`; đối chiếu 107/107 payload/ngày với MinIO khớp. Xem [báo cáo ngày 14](docs/day-14-report.md).
