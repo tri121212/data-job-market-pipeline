@@ -24,4 +24,18 @@ Lệnh yêu cầu email và mật khẩu admin, không lưu mật khẩu. Nếu 
 
 ## Cần làm tiếp
 
-Đã kiểm tra ba biểu đồ trên giao diện. Chưa lưu được ảnh dashboard; cần chạy thử dựng lại trên môi trường Metabase mới trước khi xác nhận khả năng khôi phục. Không tính ngày 16 hoàn tất cho đến khi các việc đó được kiểm chứng. Ngày 15 vẫn còn khóa chống chạy chồng chưa tích hợp.
+Đã kiểm tra ba biểu đồ trên giao diện. Chưa lưu được ảnh dashboard; đã thử dựng lại thành công trên Metabase mới chạy trong container tạm, dùng metadata độc lập và kết nối tài khoản chỉ đọc. Ba biểu đồ dựng lại trả lần lượt 12, 15, 15 dòng, khớp các truy vấn SQL trực tiếp; chạy script lần hai nhận ra dashboard đã có và giữ nguyên. Container thử đã dừng. Không tính ngày 16 hoàn tất cho đến khi các việc đó được kiểm chứng. Ngày 15 vẫn còn khóa chống chạy chồng chưa tích hợp.
+
+## Đối chiếu PostgreSQL ngày 04/12/2026
+
+```text
+postings 107
+skills 139
+salary_vnd_month 41
+companies 52
+reader_raw False
+reader_marts_write False
+query_rows Xu hướng kỹ năng theo ngày 12
+query_rows Lương trung vị theo kỹ năng (VND/tháng) 15
+query_rows Công ty đăng nhiều tin nhất 15
+```
