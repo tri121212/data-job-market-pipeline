@@ -106,3 +106,6 @@ metabase-up: init metabase-init ## Start Metabase at localhost:3000
 
 metabase-down: ## Stop Metabase without deleting its data
 	docker compose --env-file .env --env-file .env.metabase --profile metabase stop metabase metabase-postgres
+
+metabase-dashboard: ## Restore the dashboard after initial Metabase setup
+	$(VENV)/bin/python scripts/metabase_dashboard.py
