@@ -223,3 +223,7 @@ Skill demand dùng first_seen_dt cho cửa sổ 7/30 ngày; salary nhóm riêng 
 DAG truyền `{{ ds }}` theo múi giờ Việt Nam cho cả hai bước. Ngày hiện tại được crawl; ngày cũ chỉ được load lại khi đã có partition `jobs/dt=.../` trong MinIO; ngày tương lai hoặc partition cũ không tồn tại báo lỗi. Replay partition cũ giữ payload và `dt` mới nhất, nhưng cập nhật `last_seen_at`.
 
 DAG giữ `schedule=None`, `catchup=False`, `max_active_runs=1`: chạy thủ công từng ngày, tránh thay lịch launchd 7:00. `catchup=True` và lịch tự động để ngày 15, sau khi giải quyết chạy chồng với launchd. Dữ liệu crawl mới không thể tái tạo snapshot lịch sử. `airflow dags test` phải dùng metadata Airflow **riêng**, không dùng scheduler thật: xem sự cố và phép kiểm tra trong [day-14-report.md](day-14-report.md).
+
+## Ngày 15 — lịch và retry (một phần)
+
+DAG mặc định không có lịch; nếu `DJM_AIRFLOW_ENABLE_SCHEDULE=1` trong môi trường Airflow, lịch dự kiến là 23:00 giờ Việt Nam, `catchup=False`, tối đa một DAG run, mỗi task retry tối đa 3 lần sau 5 phút. Lịch chưa bật, launchd 7:00 vẫn hoạt động. Chỉ cân nhắc bật sau khi ngăn chạy đồng thời với launchd và kiểm chứng môi trường; lịch Airflow không thay thế clock guard của daily script. Kênh nhận cảnh báo và kiểm chứng gửi thực tế còn chờ chủ dự án chọn.

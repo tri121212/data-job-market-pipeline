@@ -1,15 +1,25 @@
 """Manually orchestrate the existing TopDev pipeline."""
 
-from datetime import datetime
+import os
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from airflow import DAG
 from airflow.operators.bash import BashOperator
+from airflow.timetables.trigger import CronTriggerTimetable
+
+timezone = ZoneInfo("Asia/Ho_Chi_Minh")
+schedule = (
+    CronTriggerTimetable("0 23 * * *", timezone=timezone)
+    if os.getenv("DJM_AIRFLOW_ENABLE_SCHEDULE") == "1"
+    else None
+)
 
 with DAG(
     dag_id="job_market_pipeline",
-    start_date=datetime(2026, 1, 1, tzinfo=ZoneInfo("Asia/Ho_Chi_Minh")),
-    schedule=None,
+    start_date=datetime(2026, 1, 1, tzinfo=timezone),
+    schedule=schedule,
+    default_args={"retries": 3, "retry_delay": timedelta(minutes=5)},
     catchup=False,
     max_active_runs=1,
     tags=["job-market", "manual"],
