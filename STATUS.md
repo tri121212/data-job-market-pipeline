@@ -34,7 +34,7 @@
 | 12 | dbt docs + lineage | ✅ |
 | 13 | Airflow trong compose + DAG đầu tiên | ✅ chạy thủ công thành công |
 | 14 | Incremental & backfill theo `{{ ds }}` | ✅ replay thủ công 7 ngày trên fixture cô lập |
-| 15 | Schedule, retry, alert | 🟡 có lịch tắt mặc định và retry; chờ chọn kênh và kiểm chứng cảnh báo |
+| 15 | Schedule, retry, alert | 🟡 lịch tắt mặc định, retry và email Airflow; chờ cấu hình Gmail và thử gửi thật |
 | 16 | Metabase dashboard + ảnh | ⬜ |
 | 17 | Data quality + freshness cảnh báo thật | ⬜ |
 | 18 | README final + `make demo` | ⬜ |
@@ -92,3 +92,5 @@ Bằng chứng chi tiết: [docs/HANDOVER.md](docs/HANDOVER.md) mục 3 (dữ li
 - **2026-12-03** — ngày 14: replay thủ công theo `ds`, bảo vệ payload mới nhất, thử 7 partition cô lập và retry. Có sự cố scheduler nhận lượt thử đầu, 77 dòng thật đổi `last_seen_at`; đối chiếu 107/107 payload/ngày với MinIO khớp. Xem [báo cáo ngày 14](docs/day-14-report.md).
 
 - **2026-12-03** — ngày 15: chuẩn bị lịch Airflow tắt mặc định và retry; cảnh báo đang chờ chọn kênh. Xem [báo cáo ngày 15](docs/day-15-report.md).
+
+- **2026-12-03** — ngày 15: chọn Gmail, thêm cảnh báo khi task Airflow thất bại; thử task lỗi trong môi trường cô lập và nhận 1 email tại SMTP giả. Chưa cấu hình Gmail thật. Xem [báo cáo ngày 15](docs/day-15-report.md).

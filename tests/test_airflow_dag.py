@@ -46,6 +46,7 @@ def test_dag_is_manual_and_tasks_are_ordered(monkeypatch):
     monkeypatch.setitem(sys.modules, "airflow.timetables", timetables)
     monkeypatch.setitem(sys.modules, "airflow.timetables.trigger", trigger)
     monkeypatch.delenv("DJM_AIRFLOW_ENABLE_SCHEDULE", raising=False)
+    monkeypatch.delenv("DJM_ALERT_EMAIL", raising=False)
 
     path = Path(__file__).resolve().parents[1] / "dags/job_market_pipeline.py"
     spec = importlib.util.spec_from_file_location("test_pipeline_dag", path)
@@ -54,6 +55,9 @@ def test_dag_is_manual_and_tasks_are_ordered(monkeypatch):
 
     assert module.dag.options["schedule"] is None
     assert module.dag.options["catchup"] is False
+    assert module.dag.options["default_args"]["email_on_failure"] is False
+    assert module.dag.options["default_args"]["email"] == []
+    assert module.dag.options["default_args"]["email_on_retry"] is False
     assert module.dag.options["default_args"]["retries"] == 3
     assert module.dag.options["default_args"]["retry_delay"].total_seconds() == 300
     assert module.dag.options["max_active_runs"] == 1
@@ -67,7 +71,10 @@ def test_dag_is_manual_and_tasks_are_ordered(monkeypatch):
     assert "dbt build" in module.dbt.bash_command
 
     monkeypatch.setenv("DJM_AIRFLOW_ENABLE_SCHEDULE", "1")
+    monkeypatch.setenv("DJM_ALERT_EMAIL", "test@example.invalid")
     spec.loader.exec_module(module)
+    assert module.dag.options["default_args"]["email"] == ["test@example.invalid"]
+    assert module.dag.options["default_args"]["email_on_failure"] is True
     assert module.dag.options["schedule"].cron == "0 23 * * *"
     assert str(module.dag.options["schedule"].timezone) == "Asia/Ho_Chi_Minh"
     assert module.dag.options["catchup"] is False

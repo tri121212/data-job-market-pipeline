@@ -8,6 +8,15 @@ from airflow import DAG
 from airflow.operators.bash import BashOperator
 from airflow.timetables.trigger import CronTriggerTimetable
 
+alert_email = os.getenv("DJM_ALERT_EMAIL", "").strip()
+default_args = {
+    "retries": 3,
+    "retry_delay": timedelta(minutes=5),
+    "email": [alert_email] if alert_email else [],
+    "email_on_failure": bool(alert_email),
+    "email_on_retry": False,
+}
+
 timezone = ZoneInfo("Asia/Ho_Chi_Minh")
 schedule = (
     CronTriggerTimetable("0 23 * * *", timezone=timezone)
@@ -19,7 +28,7 @@ with DAG(
     dag_id="job_market_pipeline",
     start_date=datetime(2026, 1, 1, tzinfo=timezone),
     schedule=schedule,
-    default_args={"retries": 3, "retry_delay": timedelta(minutes=5)},
+    default_args=default_args,
     catchup=False,
     max_active_runs=1,
     tags=["job-market", "manual"],
