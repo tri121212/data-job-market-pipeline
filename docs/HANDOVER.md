@@ -1,99 +1,232 @@
-# STATUS — tiến độ & quyết định
+# Hồ sơ kỹ thuật — Data Job Market Pipeline
 
-> Cập nhật: **2026-12-03** · Hồ sơ kỹ thuật: [docs/HANDOVER.md](docs/HANDOVER.md) · Luật làm việc: [AGENTS.md](AGENTS.md)
-> Cập nhật file này vào cuối mỗi ngày làm việc — đừng ghi tiến độ vào README.
+> Cập nhật: 2026-12-01 · Tiến độ & quyết định: [../STATUS.md](../STATUS.md) · Luật làm việc: [../AGENTS.md](../AGENTS.md)
+> Mục đích: đọc 10 phút là tiếp quản được. Lộ trình gốc: [roadmap-24-days.md](roadmap-24-days.md).
 
-## 1. Tổng quan
+## 1. TL;DR
+
+| | |
+|---|---|
+| Mục tiêu | Trả lời: **skill nào hot · lương theo level/skill · công ty nào tuyển nhiều** (thị trường IT VN) |
+| Nguồn | TopDev (ITviec/TopCV/JobStreet bị Cloudflare 403) |
+| Luồng | sitemap → JSON-LD → MinIO JSONL → Postgres `raw` (JSONB) → dbt staging → dimensions → facts → marts phân tích |
+| Chạy thật | `launchd` 7:00 hằng ngày, $0/tháng · hoặc `make ingest` |
+| Đã có | ingestion, loader idempotent, 2 staging model, 4 dimension, 2 fact, 4 mart, 56 dbt test, 75 pytest (gồm test Postgres khi cấu hình DSN), CI xanh, log JSON |
+| Chưa có | Metabase, dashboard, streaming (project 2) |
+
+## 2. Kiến trúc hiện tại
+
+```
+launchd 7:00 ─► scripts/daily_pipeline.sh
+                 ├─ Docker Desktop + compose up        (pg 5433 · minio 9000/9001)
+                 ├─ clock guard                         (host ↔ container lệch >600s → chờ/restart)
+                 ├─ make scrape  → TopDev → MinIO raw/
+                 ├─ make load    → raw.job_postings     (JSONB, UPSERT theo source_id)
+                 └─ make dbt-build → analytics_staging.stg_* (view) + 19 test
+```
+
+Điều phối hằng ngày là **launchd**; Airflow đã có DAG chạy thủ công, chưa thay lịch launchd.
+
+**Quy ước object** (bucket `raw`, hiện 705 object):
+
+```
+jobs/dt=YYYY-MM-DD/page=NNN.jsonl       285 file — chỉ job IT đã lọc
+html/dt=YYYY-MM-DD/<source_id>.html.gz  134 file — archive để re-parse
+_rejects/dt=/page=NNN.jsonl             280 file — audit filter (title + reason)
+_state/dt=/pages_done.json                3 file — resume theo page
+_meta/dt=/run_summary.json                3 file — pages_ok, jobs_seen, jobs_it
+```
+
+**Luồng một trang:** sitemap (20 URL) → slug-prefilter (loại sales/kế toán **trước** khi gọi mạng)
+→ fetch (1 req/s, retry backoff) → parse JSON-LD → `classify(title, skills)` → ghi MinIO.
+
+## 3. Dữ liệu hiện có
+
+> Bảng dưới là ảnh chụp **01/12 trước backfill**. Ngày 02/12 sau load: 104 posting (87 active, 52 công ty), 337 dòng skill, 139 skill phân biệt; xem [báo cáo Phase 1](phase-01-report.md).
 
 | Chỉ số | Giá trị |
 |---|---|
-| Roadmap | **14 / 24 ngày** (58%) · khởi động 2026-11-24 |
-| Git | `main` tuyến tính, không nhánh; 1 commit/việc |
-| Test | 81 pytest (gồm 3 test Postgres cô lập khi cấu hình DSN) + 69 node dbt (1 seed, 12 model, 56 test) |
-| CI | 2 job, Run #1–#2 SUCCESS, badge *passing* |
-| Tự động hoá | launchd 7:00, `runs=5`, `last exit code=0` |
-| Output phân tích | đã có dimensions, facts và marts phân tích |
+| Posting | 77 · active 63 (82%) · lương thoả thuận 51 (66%) · có `salary_mid` 22 |
+| Công ty / skill | 37 công ty · 275 dòng skill · **117** skill phân biệt |
+| Ngày đăng | 2026-11-16 → 2026-12-01 · DB 9,5 MB |
+| Top skill | Python 11 · Java 8 · Oracle 8 · Business Analyst 7 · PostgreSQL 7 · SQL 7 |
+| Location | Hà Nội 44 · HCM 30 · Tỉnh khác 3 |
+| Level | Unknown 64 · Senior 10 · Junior 2 · Fresher 1 |
 
-## 2. Bảng 24 ngày
+**Bằng chứng lịch sử lỗi `dt` trước Phase 1:** `dt = EXCLUDED.dt` khi upsert nên job thấy lại sẽ bị dời ngày — partition 30/11
+biến mất khỏi DB:
 
-✅ xong · 🟡 một phần · ⬜ chưa
+```sql
+first_seen |    dt       | count
+2026-11-26 | 2026-11-26  |  45
+2026-11-26 | 2026-12-01  |  16   ← bị dời
+2026-11-30 | 2026-12-01  |  16   ← bị dời
+```
 
-| Ngày | Nội dung | Trạng thái |
+## 4. Mô hình dữ liệu
+
+**`raw.job_postings`**: `source_id PK` · source · dt · first_seen_dt · company_id · title · company · is_it_job ·
+filter_reason · **payload JSONB** · crawled_at · first_seen_at · last_seen_at (+ index dt, source).
+DDL trùng ở [../ingestion/load.py](../ingestion/load.py) và [../docker/init/02_raw_job_postings.sql](../docker/init/02_raw_job_postings.sql).
+
+| Model (view, schema `analytics_staging`) | Grain | Cột đáng chú ý |
 |---|---|---|
-| 1 | Khung repo, docker-compose, Makefile, pre-commit | ✅ |
-| 2 | Khảo sát nguồn dữ liệu (→ TopDev) | ✅ |
-| 3 | Crawler + filter + resume | ✅ |
-| 4 | Loader upsert idempotent | ✅ |
-| 5 | Chuẩn hoá salary/skill + unit test | ✅ |
-| 6 | Logging JSON + config env + README | ✅ |
-| 7 | dbt init + `stg_job_postings` | ✅ |
-| 8 | Staging hoàn chỉnh (location/level/alias) | ✅ |
-| 9 | Dimensions (`dim_company/skill/location/date`) | ✅ |
-| 10 | Facts (`fct_job_postings`, `fct_job_skills`) | ✅ |
-| 11 | Marts + 1 model incremental | ✅ |
-| 12 | dbt docs + lineage | ✅ |
-| 13 | Airflow trong compose + DAG đầu tiên | ✅ chạy thủ công thành công |
-| 14 | Incremental & backfill theo `{{ ds }}` | ✅ replay thủ công 7 ngày trên fixture cô lập |
-| 15 | Schedule, retry, alert | 🟡 lịch tắt mặc định, retry và email Airflow; chờ cấu hình Gmail và thử gửi thật |
-| 16 | Metabase dashboard + ảnh | ⬜ |
-| 17 | Data quality + freshness cảnh báo thật | ⬜ |
-| 18 | README final + `make demo` | ⬜ |
-| 19–22 | Kafka → Spark → dashboard streaming (project 2) | ⬜ |
-| 23 | CI GitHub Actions | 🟡 xong sớm |
-| 24 | Portfolio, video demo, bullet CV | ⬜ |
+| `stg_job_postings` | 1 dòng/posting | `is_active`, `salary_mid`, `location` (Hà Nội/HCM/Remote/Tỉnh khác/Unknown), `level` (Intern/Fresher/Junior/Mid/Senior/Unknown) |
+| `stg_job_skills` | 1 dòng/(posting, skill) | `skill` canonical + `skill_raw` |
+| `skill_aliases` (seed) | 1 dòng/alias | `js→JavaScript`, `k8s→Kubernetes`, `PostgreSql→PostgreSQL`… (60 dòng) |
 
-**Ngoài roadmap đã làm:** launchd 7h ($0/tháng) · clock guard cho Docker VM · log JSON + `run_id` ·
-`reclassify` · `make ingest` · CI 2 job trên Postgres thật.
+**18 dbt test:** unique/not_null `source_id`; not_null title/company/is_active/location/level/skill;
+accepted_values currency/location(5)/level(6); relationships skills→postings;
+`dbt_utils.unique_combination_of_columns(source_id, skill)`; source freshness warn 2 ngày / error 7 ngày.
 
-## 3. Chặn đường (giải quyết trước ngày 9)
+## 5. Quyết định thiết kế
 
-| # | Vấn đề | Trạng thái |
+| Quyết định | Lý do | Cái giá |
 |---|---|---|
-| 1 | `dt` bị ghi đè khi upsert → time-series sai | ✅ đã đối chiếu 104/104 với MinIO |
-| 2 | Page done dù còn URL lỗi → mất dữ liệu im lặng | 🟡 đã retry URL và phân biệt sitemap rỗng; state cũ còn 283 failed_pages, cần chạy lại partition để xác nhận |
-| 3 | Volume 77 dòng, chỉ crawl 40/480 trang/ngày | 🟡 đã kiểm tra 480 trang: 197 có URL, 283 XML rỗng; DB 107 job ngày 03/12 |
-| 4 | `dbt source freshness` không chạy ở đâu | ✅ lượt launchd 03/12 freshness PASS |
+| JSON-LD thay scrape CSS | schema.org ổn định, không vỡ khi đổi UI | phụ thuộc TopDev giữ JSON-LD |
+| TopDev thay ITviec/TopCV | 2 nguồn kia 403 Cloudflare | độc nguồn |
+| Raw = JSONB | re-parse không cần crawl lại | phải giữ HTML archive |
+| Khoá = id số cuối URL | ổn định, chống trùng; `identifier.value` là **company id** | README cũ ghi sai "sha256(url)" |
+| Chuẩn hoá ở dbt, không ở loader | đổi rule = `dbt build` lại | payload cũ giữ giá trị cũ |
+| `level` suy từ title | nguồn không có field level | 83% Unknown |
+| launchd thay server | $0, không cần hạ tầng | chỉ chạy khi máy thức |
+| Log JSON 1 dòng + `run_id` | điều tra buổi sáng bằng `jq` | — |
 
-Bằng chứng chi tiết: [docs/HANDOVER.md](docs/HANDOVER.md) mục 3 (dữ liệu) và mục 11 (nợ kỹ thuật).
+## 6. Nguồn dữ liệu & filter
 
-## 4. Quyết định của chủ dự án
+- **Khảo sát:** ITviec/TopCV/JobStreet 403 Cloudflare; TopDev `robots.txt Allow`, chi tiết trả 200, có JSON-LD.
+- **Khám phá:** sitemap **480 trang × 20 URL ≈ 9.600 job**; `/it-jobs` là Next.js client-render nên bỏ.
+- **Field map:** `hiringOrganization.name→company`; `jobLocation.address.{Locality,Region,Country}→location_*`;
+  `baseSalary→salary_*`; `skills`; `datePosted/validThrough`; `description→html/text`; `employmentType`; `industry`.
+- **Filter:** negative keyword (title) trước → positive (title+skills); bỏ dấu tiếng Việt; lý do lưu `filter_reason` + `_rejects/`.
+- **Đo được:** 4.000 posting → 61 job IT (~1,5%); audit 3.411 title bị loại, ~1% nghi false-negative ("sales engineer").
+- **Coverage:** mỗi ngày chỉ trang 1–40 (800 posting mới); backfill 200 trang một lần ngày 26/11.
 
-| | Câu hỏi | Đề xuất |
+## 7. Môi trường & cấu hình
+
+| Biến | Default |
+|---|---|
+| `POSTGRES_HOST/PORT/USER/PASSWORD/DB` | localhost/**5433**/djm/djm_dev_password/jobmarket |
+| `S3_ENDPOINT` / `S3_BUCKET` | http://localhost:9000 / raw |
+| `AWS_*` / `MINIO_ROOT_*` | minioadmin / minioadmin |
+| `RUN_ID` (Makefile + daily script export) · `LOG_LEVEL` · `PAGES` | tự sinh · INFO · 20 (make), 40 (daily) |
+
+**Đặc thù macOS:** Python 3.12 `/opt/homebrew/bin/python3.12` · Docker Desktop bắt buộc · repo phải
+**ngoài `~/Documents`** (TCC → `exit 126`) · **không `mv` project** sau khi tạo venv (shebang tuyệt đối).
+
+**Workaround harness cũ cần rà:** `DOCKER_CONFIG=.docker` + `bin/docker-credential-null`,
+`PRE_COMMIT_HOME=.cache/pre-commit`, image MinIO `pgsty/minio` (không phải `minio/minio` chính chủ).
+
+## 8. Lệnh
+
+```bash
+make up / down / restart     # docker compose
+make install                 # .venv + deps
+make ingest PAGES=20         # bucket → scrape → load → dbt (1 RUN_ID chung)
+make scrape / load / dbt-build / scrape-dry
+make load ALL=1              # mọi partition
+make psql                    # psql trong container
+make test / lint / fmt
+make dbt-freshness           # kiểm tra độ mới nguồn raw
+make dbt-docs                # tạo và phục vụ tài liệu dbt
+.venv/bin/python -m ingestion.reclassify --date 2026-11-26   # áp lại filter, không gọi mạng
+.venv/bin/python -m ingestion.explore --sitemap-page 1 --limit 5
+```
+
+## 9. Vận hành
+
+- **Lịch:** launchd 7:00; `launchctl kickstart -k gui/$(id -u)/com.tri121212.djm-daily` chạy ngay; `bootout` gỡ.
+  Missed run chạy bù khi máy thức; tắt máy hẳn thì mất.
+- **Log:** `logs/pipeline-YYYY-MM-DD.log` (JSON 1 dòng), `logs/launchd.{out,err}.log`.
+  ```bash
+  jq -c 'select(.event|startswith("load."))' logs/pipeline-*.log
+  jq -c 'select(.run_id=="<id>")' logs/pipeline-2026-12-01.log
+  ```
+
+| Sự cố đã gặp | Xử lý |
+|---|---|
+| `exit 126` khi launchd chạy | TCC chặn `~/Documents` → chuyển repo ra `~/Projects` |
+| Pull image lỗi Keychain | credential helper null (`bin/docker-credential-null`) |
+| `RequestTimeTooSkewed` sau khi máy wake | clock guard: chờ VM sync, restart Docker nếu cần |
+| Venv hỏng sau khi move | xoá `.venv`, tạo lại bằng `python3.12 -m venv` |
+
+## 10. CI & kiểm thử
+
+| Job CI | Nội dung | Thời gian |
 |---|---|---|
-| A | Xử lý `dt` thế nào? | Thêm `first_seen_dt`; mọi mart time-series dùng nó |
-| B | Backfill 480 trang một lần (~2,5–3h, ~145 job IT)? | Có, rồi quay lại incremental 40 trang/ngày |
-| C | `structlog` (chỉ smoke test import) | Bỏ, giữ `ingestion/log.py` |
+| Lint + pytest | ruff check + format check + pytest (test Postgres chạy riêng ở job dbt) | ~30s |
+| dbt build | Postgres 16 service + `docker/init/*` + fixture 3 payload → `dbt deps && dbt build` | ~30s |
 
-**Đã chốt:** A thêm `first_seen_dt`; B backfill 480 trang sau khi sửa retry; C bỏ `structlog` sau khi kiểm tra code.
+Trigger: push `main`, PR, `workflow_dispatch`; cancel run cũ. **Run #1 và #2 đều SUCCESS.**
+Không cover: loader↔MinIO, crawl thật, freshness của dữ liệu thật, coverage gate. CI kiểm tra freshness trên fixture mới tạo.
 
-## 5. Nhật ký
+**75 pytest:** có 1 test tích hợp Postgres chạy khi cấu hình `TEST_POSTGRES_DSN`; CI chạy test đó trong job dbt.
+Coverage: `filter.py` **100%**, `explore.py` **62%** (CLI/fetch chưa test, mục tiêu roadmap 80%).
+**dbt:** 69 node (1 seed + 12 model + 56 test), `PASS=69`.
 
-- **2026-12-01 sáng** — sửa clock-skew guard · logging JSON · đóng ngày 5 & 8 · CI xanh.
-- **2026-12-01 chiều** — audit bàn giao · tạo `AGENTS.md`, `STATUS.md`, `docs/HANDOVER.md`.
-- **2026-12-01** — Phase 0: sửa dbt docs, nối freshness vào Makefile/CI, sửa README và dọn `.gitkeep` thừa.
-- **2026-12-01 tối** — tóm gọn 3 tài liệu, bỏ trùng lặp, mỗi file một vai trò.
+## 11. Nợ kỹ thuật
 
-- **2026-12-01 khuya** — Phase 1: thêm `first_seen_dt`, test loader PostgreSQL, retry URL lỗi, bỏ `structlog`; backfill đang chạy. Xem [báo cáo Phase 1](docs/phase-01-report.md).
+**P0**
 
-- **2026-12-02** — kiểm tra 480 sitemap; 283 XML rỗng xác nhận lần hai, retry URL trang 124 thành công; DB 104 job, dbt PASS=22. Chi tiết và giới hạn: [báo cáo Phase 1](docs/phase-01-report.md).
+1. `dt` là partition mới nhất theo ngày; `first_seen_dt` giữ partition sớm nhất đã thấy. Replay partition cũ không thay payload của partition mới hơn; `last_seen_at` vẫn cập nhật khi replay. Không dùng `dt` cho time-series.
+2. Đã lưu URL lỗi để chạy lại theo partition; các trang cũ không lưu URL lỗi cần kiểm tra lại. Chạy lại partition cũ phải chỉ rõ `--date`.
+3. Đã có dimensions, facts, marts và tài liệu dbt; Airflow đã có DAG thủ công; dashboard còn ở roadmap.
+4. DB có 104 dòng tại thời điểm backfill; 283 sitemap XML rỗng vẫn nằm trong state cũ. Code mới phân biệt rỗng hợp lệ với XML lỗi; state cũ chỉ thay đổi khi chạy lại partition. Volume còn hạn chế.
+5. `dbt source freshness` đã nối vào daily script; lượt launchd ngày 03/12 PASS.
 
-- **2026-12-02** — kiểm tra XML sitemap, nhận diện sitemap rỗng hợp lệ và nối freshness vào daily script; state lịch sử chưa thay đổi. Chi tiết: [báo cáo ổn định pipeline](docs/pipeline-stability-report.md).
+**P1:** `ensure_bucket` bỏ qua `Settings` · `config.sitemap_page_url` chết +
+URL hardcode trong `explore.py` · `reclassify` không cập nhật Postgres ·
+coverage 62% · `level` 83% Unknown · `PYTHON` hardcode trong Makefile.
 
-- **2026-12-02** — ngày 9: 4 dimension, kiểm tra khóa và đối chiếu staging; xem [báo cáo ngày 9](docs/day-09-report.md).
+**P2:** thiếu `docs/day-06-report.md` · không có LICENSE.
 
-- **2026-12-02** — ngày 10: hai facts, kiểm thử grain và relationships; DB đối chiếu 104 posting và 337 job–skill. Xem [báo cáo ngày 10](docs/day-10-report.md).
+## 12. Tiếp theo
 
-- **2026-12-02** — ngày 11: ba marts phân tích và một model incremental; chạy lại và đối chiếu với facts. Xem [báo cáo ngày 11](docs/day-11-report.md).
+1. Ba quyết định đã chốt ở [../STATUS.md](../STATUS.md) mục 4.
+2. Phase 0: đã sửa `make dbt-docs`, README drift, nối freshness vào Makefile/CI và dọn `.gitkeep` thừa.
+3. Phase 1: sửa semantics `dt`, retry URL lỗi, test loader trên Postgres, backfill một lần.
+4. Phase 2: ngày 9 dims → 10 facts → 11 marts (+1 incremental) → 12 docs/lineage.
+5. Phase 3–4: Airflow → Metabase → quality → streaming → portfolio.
 
-- **2026-12-02** — ngày 12: mô tả dbt models/cột chính, tạo catalog và kiểm tra lineage; xem [báo cáo ngày 12](docs/day-12-report.md).
+## 13. Phase 1 đã thực hiện
 
-- **2026-12-02** — ngày 13: Airflow profile riêng, DAG thủ công chạy thành công; scrape không crawl lại trang đã xong, loader upsert 77 dòng và dbt PASS=69. Xem [báo cáo ngày 13](docs/day-13-report.md).
+- Migration chạy trong loader; 77/77 dòng cũ có `first_seen_dt`. Ngày partition sớm nhất trong MinIO khớp `first_seen_at` theo giờ Việt Nam cho cả 77 dòng trước backfill.
+- `first_seen_dt` là ngày partition sớm nhất đã quan sát, không phải ngày đăng. Upsert partition cũ hơn có thể điều chỉnh ngày về trước.
+- Retry URL lỗi: chạy lại cùng `--date`; danh sách URL lỗi lưu trong `_state/`. Các partition trước ngày hiện tại không tự retry trong daily script.
+- Test tích hợp tạo/xoá database thử riêng: `TEST_POSTGRES_DSN=... make test`. CI chạy test này trên Postgres service.
+- Đã kiểm tra 480 trang (197 có URL, 283 XML rỗng xác nhận lần hai). 283 trang rỗng còn trong failed_pages; DB 104 posting. Xem [phase-01-report.md](phase-01-report.md).
 
-- **2026-12-03** — ngày 14: replay thủ công theo `ds`, bảo vệ payload mới nhất, thử 7 partition cô lập và retry. Có sự cố scheduler nhận lượt thử đầu, 77 dòng thật đổi `last_seen_at`; đối chiếu 107/107 payload/ngày với MinIO khớp. Xem [báo cáo ngày 14](docs/day-14-report.md).
+## 14. Dimensions ngày 9
 
-- **2026-12-03** — ngày 15: chuẩn bị lịch Airflow tắt mặc định và retry; cảnh báo đang chờ chọn kênh. Xem [báo cáo ngày 15](docs/day-15-report.md).
+Bốn bảng `analytics_marts.dim_company`, `dim_skill`, `dim_location`, `dim_date` đã build và có test unique/not-null trên khóa. Company dùng source + company_id; nếu thiếu ID thì dùng tên đã chuẩn hóa làm fallback. Skill và location dùng giá trị staging; date bao phủ first_seen, posted và valid_through. Chi tiết số liệu và giới hạn: [day-09-report.md](day-09-report.md). Facts và quan hệ fact–dim thuộc ngày 10.
 
-- **2026-12-03** — ngày 15: chọn Gmail, thêm cảnh báo khi task Airflow thất bại; thử task lỗi trong môi trường cô lập và nhận 1 email tại SMTP giả. Chưa cấu hình Gmail thật. Xem [báo cáo ngày 15](docs/day-15-report.md).
+## 15. Facts ngày 10
+
+`fct_job_postings` có một dòng/job và khóa đến company, location, date; `fct_job_skills` có một dòng/(job, skill). Đã test grain, khóa và quan hệ. Xem [day-10-report.md](day-10-report.md).
+
+## 16. Marts ngày 11
+
+Skill demand dùng first_seen_dt cho cửa sổ 7/30 ngày; salary nhóm riêng theo currency và salary_unit; top companies đếm job và skill. `mart_job_first_seen` incremental theo last_seen_at, có test đối chiếu facts. Mô hình giả định timestamp cập nhật không lùi; nếu lệch cần full refresh. Chi tiết: [day-11-report.md](day-11-report.md).
+
+## 17. Tài liệu dbt ngày 12
+
+`dbt docs generate` tạo catalog trong `dbt/target/` (không commit); `make dbt-docs` tạo và phục vụ trang docs. 12 model có mô tả và lineage trong manifest. Xem [day-12-report.md](day-12-report.md).
+
+## Airflow ngày 13
+
+Đã thêm profile Compose `airflow`, PostgreSQL metadata riêng, image Airflow và DAG `job_market_pipeline` chạy **thủ công**. DAG gọi crawler một trang → loader → dbt deps, freshness và build; ngày thực thi/backfill theo `ds` thuộc ngày 14. Đã chạy DAG thành công; trang sitemap đã được xử lý trước nên task scrape không tải trang mới. Xem [báo cáo ngày 13](day-13-report.md). launchd vẫn là lịch 7:00; không chạy DAG thủ công cùng lúc với launchd vì chưa có khóa liên tiến trình.
+
+`make airflow-up` tạo `.env.airflow` chứa mật khẩu ngẫu nhiên và bật profile; `make airflow-down` chỉ dừng các dịch vụ Airflow. `.env.airflow` bị gitignore và cần giữ riêng. Web UI dự kiến ở `http://localhost:8080`. Không xóa volume metadata khi dừng dịch vụ.
+
+## Ngày 14 — replay theo ngày
+
+DAG truyền `{{ ds }}` theo múi giờ Việt Nam cho cả hai bước. Ngày hiện tại được crawl; ngày cũ chỉ được load lại khi đã có partition `jobs/dt=.../` trong MinIO; ngày tương lai hoặc partition cũ không tồn tại báo lỗi. Replay partition cũ giữ payload và `dt` mới nhất, nhưng cập nhật `last_seen_at`.
+
+DAG giữ `schedule=None`, `catchup=False`, `max_active_runs=1`: chạy thủ công từng ngày, tránh thay lịch launchd 7:00. `catchup=True` và lịch tự động để ngày 15, sau khi giải quyết chạy chồng với launchd. Dữ liệu crawl mới không thể tái tạo snapshot lịch sử. `airflow dags test` phải dùng metadata Airflow **riêng**, không dùng scheduler thật: xem sự cố và phép kiểm tra trong [day-14-report.md](day-14-report.md).
+
+## Ngày 15 — lịch và retry (một phần)
+
+DAG mặc định không có lịch; nếu `DJM_AIRFLOW_ENABLE_SCHEDULE=1` trong môi trường Airflow, lịch dự kiến là 23:00 giờ Việt Nam, `catchup=False`, tối đa một DAG run, mỗi task retry tối đa 3 lần sau 5 phút. Lịch chưa bật, launchd 7:00 vẫn hoạt động. Chỉ cân nhắc bật sau khi ngăn chạy đồng thời với launchd và kiểm chứng môi trường; lịch Airflow không thay thế clock guard của daily script. Kênh nhận cảnh báo và kiểm chứng gửi thực tế còn chờ chủ dự án chọn.
 
 ### Cảnh báo email Airflow
 
