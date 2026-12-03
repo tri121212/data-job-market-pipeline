@@ -3,7 +3,7 @@
 ![CI](https://github.com/tri121212/data-job-market-pipeline/actions/workflows/ci.yml/badge.svg)
 
 Pipeline ELT cho thị trường việc làm IT Việt Nam: crawl TopDev → MinIO → Postgres → dbt staging.
-Pipeline hiện chạy hằng ngày bằng launchd; star schema và dashboard là mục tiêu tiếp theo.
+Pipeline hiện chạy hằng ngày bằng launchd; dbt xây star schema và Metabase hiển thị dashboard cục bộ.
 Xem tiến độ tại [STATUS.md](STATUS.md).
 
 ## Bài toán
@@ -30,7 +30,7 @@ flowchart LR
     C -->|dbt| D[(staging)]
 ```
 
-Dimensions, facts, marts, Airflow và Metabase là các phần dự kiến, chưa triển khai.
+Dimensions, facts và marts đã có; Airflow hỗ trợ chạy thủ công và Metabase có dashboard cục bộ. Lịch Airflow 23:00 chưa bật.
 
 > Nguồn dữ liệu: **TopDev** — ITviec và TopCV đều chặn bot bằng Cloudflare (403).
 > Chi tiết khảo sát và field mapping: [docs/source-notes.md](docs/source-notes.md).
@@ -56,8 +56,8 @@ các quy tắc thật (alias skill, bucket `location`, `level` từ title, salar
 | Storage | MinIO (S3-compatible) |
 | Warehouse | PostgreSQL 16 |
 | Transformation | dbt (postgres adapter) |
-| Orchestration | launchd (Airflow dự kiến) |
-| BI | Metabase (dự kiến) |
+| Orchestration | launchd 7:00; Airflow chạy thủ công |
+| BI | Metabase cục bộ (Docker) |
 | Quality | dbt tests (Great Expectations dự kiến) |
 | CI | GitHub Actions |
 
@@ -177,3 +177,7 @@ Lưu ý:
 - Trong phiên sandbox của DSH, Keychain không truy cập được → `make` đã tự trỏ `DOCKER_CONFIG` sang helper `bin/docker-credential-null` để pull image public. Chỉ dùng cho registry public.
 - Lộ trình 24 ngày: xem `docs/roadmap-24-days.md`.
 - Bàn giao & tiến độ: [docs/HANDOVER.md](docs/HANDOVER.md) · [STATUS.md](STATUS.md) · [AGENTS.md](AGENTS.md).
+
+## Dashboard Metabase
+
+Chạy PostgreSQL và build dbt trước, sau đó chạy `make metabase-up` và mở [Metabase trên máy](http://localhost:3000). Dashboard hiện tại lưu trong volume PostgreSQL riêng của Metabase; dữ liệu lấy qua tài khoản chỉ đọc các bảng phân tích. Xem [báo cáo ngày 16](docs/day-16-report.md) để biết cách đăng nhập và giới hạn.

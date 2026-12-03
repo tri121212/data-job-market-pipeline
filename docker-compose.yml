@@ -113,7 +113,41 @@ services:
     volumes: *airflow-volumes
     command: scheduler
 
+
+  metabase-postgres:
+    profiles: [metabase]
+    image: postgres:16
+    env_file: .env.metabase
+    environment:
+      POSTGRES_USER: metabase
+      POSTGRES_DB: metabase
+    volumes:
+      - metabase-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U metabase -d metabase"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+
+  metabase:
+    profiles: [metabase]
+    image: metabase/metabase:v0.65.7
+    env_file: .env.metabase
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_DBNAME: metabase
+      MB_DB_PORT: 5432
+      MB_DB_USER: metabase
+      MB_DB_HOST: metabase-postgres
+      MB_ANON_TRACKING_ENABLED: "false"
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      metabase-postgres:
+        condition: service_healthy
+
 volumes:
+  metabase-pgdata:
   pgdata:
   miniodata:
   airflow-pgdata:
