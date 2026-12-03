@@ -12,7 +12,7 @@
 | Luồng | sitemap → JSON-LD → MinIO JSONL → Postgres `raw` (JSONB) → dbt staging → dimensions → facts → marts phân tích |
 | Chạy thật | `launchd` 7:00 hằng ngày, $0/tháng · hoặc `make ingest` |
 | Đã có | ingestion, loader idempotent, 2 staging model, 4 dimension, 2 fact, 4 mart, 56 dbt test, 75 pytest (gồm test Postgres khi cấu hình DSN), CI xanh, log JSON |
-| Chưa có | Metabase, dashboard, streaming (project 2) |
+| Chưa có | streaming (project 2); dashboard Metabase đang kiểm chứng |
 
 ## 2. Kiến trúc hiện tại
 
@@ -239,3 +239,7 @@ Khi cấu hình `DJM_ALERT_EMAIL`, các task DAG gửi email nếu thất bại 
 Scheduler LocalExecutor, PostgreSQL và SMTP giả trong môi trường cô lập ghi nhận 2 SLA miss, cả 2 thông báo đã gửi, và SMTP nhận 2 thư; task thử dùng SLA 5 giây, không chạy ingestion. Đây không phải phép thử SLA 1 giờ của DAG thật. Lịch 23:00 vẫn tắt.
 
 Một PostgreSQL tạm xác nhận advisory lock được chia sẻ giữa host và container: host lấy khóa, container không lấy được đến khi kết nối host đóng. Đây chỉ là nguyên mẫu; chưa tích hợp khóa vào launchd hoặc DAG. DAG có nhiều task nên phải bảo vệ trọn lượt chạy, kể cả khoảng giữa các task; mất kết nối PostgreSQL, restart Docker và kết thúc tiến trình là các tình huống cần xử lý trước khi bật lịch.
+
+## Ngày 16 — Metabase (đang kiểm chứng)
+
+Metabase chạy profile riêng, chỉ nghe 127.0.0.1:3000, dùng PostgreSQL metadata riêng; dữ liệu mart đọc bằng role djm_metabase_reader. Ba câu hỏi và một dashboard đã tạo trong metadata cục bộ, chưa chụp ảnh. Cấu hình riêng tại .env.metabase, không đưa vào Git. Xem [báo cáo ngày 16](day-16-report.md).

@@ -97,3 +97,12 @@ airflow-up: init ## Start Airflow separately from the daily launchd pipeline
 
 airflow-down: ## Stop Airflow without stopping the warehouse
 	docker compose --profile airflow stop airflow-scheduler airflow-webserver airflow-postgres
+
+metabase-init: ## Create private local credentials for Metabase
+	$(VENV)/bin/python scripts/metabase_init.py
+
+metabase-up: init metabase-init ## Start Metabase at localhost:3000
+	docker compose --env-file .env --env-file .env.metabase --profile metabase up -d metabase
+
+metabase-down: ## Stop Metabase without deleting its data
+	docker compose --env-file .env --env-file .env.metabase --profile metabase stop metabase metabase-postgres

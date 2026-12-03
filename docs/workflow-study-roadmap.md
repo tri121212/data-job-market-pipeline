@@ -55,7 +55,7 @@ Một job ví dụ: hệ thống lấy ID số cuối URL làm `source_id`, gi�
 | Ngày 11 | Marts và incremental | Tạo bảng phục vụ câu hỏi phân tích, ít nhất một model incremental; học cập nhật từng phần và kiểm tra chạy lại. | ✅ Đã làm |
 | Ngày 12 | dbt docs và lineage | Mô tả model/cột chính, tạo catalog và kiểm tra quan hệ phụ thuộc. | ✅ Đã làm |
 | Ngày 13–15 | Airflow, backfill, lịch/retry/alert | Ngày 13–14 đã có DAG và replay thủ công theo ngày; launchd vẫn chạy 7:00. Ngày 15 có lịch mặc định tắt, retry và email Airflow đã thử Gmail thật; SLA đã thử scheduler cô lập; lịch vẫn tắt, khóa chống chạy chồng chưa tích hợp. | 🟡 Đang làm |
-| Ngày 16–18 | Metabase, chất lượng và demo | Dashboard, cảnh báo dữ liệu mới, hoàn thiện README/demo. | ⬜ Chưa làm |
+| Ngày 16–18 | Metabase, chất lượng và demo | Ngày 16 đã dựng dashboard, đang kiểm tra giao diện và ảnh; cảnh báo dữ liệu, README/demo còn lại. | 🟡 Đang làm |
 | Ngày 19–22 | Streaming: Kafka → Spark → dashboard | Nhánh học/project thứ hai theo roadmap gốc; chỉ làm khi đi tới giai đoạn này. | ⬜ Chưa làm |
 | Ngày 23–24 | CI và portfolio | CI 2 job đã có; hoàn thiện portfolio/video/bullet CV còn lại. | 🟡 CI đã làm sớm |
 
