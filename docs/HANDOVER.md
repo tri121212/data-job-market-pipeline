@@ -242,4 +242,4 @@ Một PostgreSQL tạm xác nhận advisory lock được chia sẻ giữa host 
 
 ## Ngày 16 — Metabase (đang kiểm chứng)
 
-Metabase chạy profile riêng, chỉ nghe 127.0.0.1:3000, dùng PostgreSQL metadata riêng; dữ liệu mart đọc bằng role djm_metabase_reader. Ba câu hỏi và một dashboard đã tạo trong metadata cục bộ, chưa chụp ảnh. Cấu hình riêng tại .env.metabase, không đưa vào Git. Xem [báo cáo ngày 16](day-16-report.md).
+Metabase chạy profile riêng, chỉ nghe 127.0.0.1:3000, dùng PostgreSQL metadata riêng; dữ liệu mart đọc bằng role djm_metabase_reader. Ba câu hỏi và một dashboard đã tạo và kiểm tra trên giao diện cục bộ, chưa lưu ảnh. Script `make metabase-dashboard` có thể dựng lại định nghĩa sau khi tạo admin; chưa xác nhận trên Metabase mới. Cấu hình riêng tại .env.metabase, không đưa vào Git. Xem [báo cáo ngày 16](day-16-report.md).
