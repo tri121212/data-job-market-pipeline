@@ -35,7 +35,7 @@
 | 13 | Airflow trong compose + DAG đầu tiên | ✅ chạy thủ công thành công |
 | 14 | Incremental & backfill theo `{{ ds }}` | ✅ replay thủ công 7 ngày trên fixture cô lập |
 | 15 | Schedule, retry, alert | 🟡 retry và email thật đã kiểm chứng; SLA thử scheduler cô lập thành công; lịch 23:00 vẫn tắt, khóa chung chưa tích hợp |
-| 16 | Metabase dashboard + ảnh | 🟡 đã kiểm tra giao diện và khôi phục trên Metabase mới; chờ lưu ảnh |
+| 16 | Metabase dashboard + ảnh | ✅ dashboard và ảnh đã lưu; khôi phục và đối chiếu PostgreSQL thành công |
 | 17 | Data quality + freshness cảnh báo thật | ⬜ |
 | 18 | README final + `make demo` | ⬜ |
 | 19–22 | Kafka → Spark → dashboard streaming (project 2) | ⬜ |
@@ -102,3 +102,5 @@ Bằng chứng chi tiết: [docs/HANDOVER.md](docs/HANDOVER.md) mục 3 (dữ li
 - **2026-12-04** — ngày 16: kiểm tra giao diện, lưu định nghĩa dashboard và test vào repo; còn thử khôi phục trên Metabase mới và lưu ảnh.
 
 - **2026-12-04** — ngày 16: khôi phục dashboard trong Metabase tạm thành công, ba truy vấn khớp PostgreSQL; còn lưu ảnh.
+
+- **2026-12-04** — ngày 16 hoàn tất: lưu ảnh dashboard vào README và báo cáo; đã kiểm chứng khôi phục, truy vấn và quyền đọc.

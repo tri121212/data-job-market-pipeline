@@ -12,7 +12,7 @@
 | Luồng | sitemap → JSON-LD → MinIO JSONL → Postgres `raw` (JSONB) → dbt staging → dimensions → facts → marts phân tích |
 | Chạy thật | `launchd` 7:00 hằng ngày, $0/tháng · hoặc `make ingest` |
 | Đã có | ingestion, loader idempotent, 2 staging model, 4 dimension, 2 fact, 4 mart, 56 dbt test, 75 pytest (gồm test Postgres khi cấu hình DSN), CI xanh, log JSON |
-| Chưa có | streaming (project 2); dashboard Metabase đang kiểm chứng |
+| Chưa có | streaming (project 2) |
 
 ## 2. Kiến trúc hiện tại
 
@@ -240,6 +240,6 @@ Scheduler LocalExecutor, PostgreSQL và SMTP giả trong môi trường cô lậ
 
 Một PostgreSQL tạm xác nhận advisory lock được chia sẻ giữa host và container: host lấy khóa, container không lấy được đến khi kết nối host đóng. Đây chỉ là nguyên mẫu; chưa tích hợp khóa vào launchd hoặc DAG. DAG có nhiều task nên phải bảo vệ trọn lượt chạy, kể cả khoảng giữa các task; mất kết nối PostgreSQL, restart Docker và kết thúc tiến trình là các tình huống cần xử lý trước khi bật lịch.
 
-## Ngày 16 — Metabase (đang kiểm chứng)
+## Ngày 16 — Metabase (hoàn tất)
 
-Metabase chạy profile riêng, chỉ nghe 127.0.0.1:3000, dùng PostgreSQL metadata riêng; dữ liệu mart đọc bằng role djm_metabase_reader. Ba câu hỏi và một dashboard đã tạo và kiểm tra trên giao diện cục bộ, chưa lưu ảnh. Script `make metabase-dashboard` có thể dựng lại định nghĩa sau khi tạo admin; đã kiểm chứng trên Metabase mới với metadata cô lập: 3 biểu đồ có 12, 15, 15 dòng khớp SQL; chạy lại không tạo bản trùng. Cấu hình riêng tại .env.metabase, không đưa vào Git. Xem [báo cáo ngày 16](day-16-report.md).
+Metabase chạy profile riêng, chỉ nghe 127.0.0.1:3000, dùng PostgreSQL metadata riêng; dữ liệu mart đọc bằng role djm_metabase_reader. Ba câu hỏi và một dashboard đã tạo và kiểm tra trên giao diện cục bộ; ảnh minh họa lưu tại `docs/metabase-dashboard.png` và hiển thị trong README. Script `make metabase-dashboard` có thể dựng lại định nghĩa sau khi tạo admin; đã kiểm chứng trên Metabase mới với metadata cô lập: 3 biểu đồ có 12, 15, 15 dòng khớp SQL; chạy lại không tạo bản trùng. Cấu hình riêng tại .env.metabase, không đưa vào Git. Xem [báo cáo ngày 16](day-16-report.md).
