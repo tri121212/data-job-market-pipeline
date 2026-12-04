@@ -28,6 +28,19 @@ echo "=============================================================="
 echo "start: $(date '+%Y-%m-%d %H:%M:%S') | pages=$PAGES | run_id=$RUN_ID"
 echo "=============================================================="
 
+STAGE="startup"
+SCRAPE_FAILED=0
+on_exit() {
+    local status=$?
+    if [ "$status" -ne 0 ]; then
+        echo "ERROR: pipeline failed at stage=$STAGE exit=$status"
+        "$PROJECT_DIR/.venv/bin/python" "$PROJECT_DIR/scripts/daily_alert.py" \
+            --stage "$STAGE" --run-id "$RUN_ID" --log "$LOG_FILE" || \
+            echo "ERROR: failed to send email alert"
+    fi
+}
+trap on_exit EXIT
+
 # --- 1. Docker -------------------------------------------------------------
 if ! docker info >/dev/null 2>&1; then
     echo "docker daemon is down, starting Docker Desktop..."
@@ -43,6 +56,7 @@ if ! docker info >/dev/null 2>&1; then
     exit 1
 fi
 
+STAGE="docker"
 make up || { echo "ERROR: docker compose up failed"; exit 1; }
 
 for _ in $(seq 1 30); do
@@ -68,6 +82,7 @@ clock_skew() {
     echo $((delta < 0 ? -delta : delta))
 }
 
+STAGE="clock_sync"
 skew=$(clock_skew)
 if [ "$skew" -gt "$MAX_SKEW" ]; then
     echo "WARN: docker VM clock is ${skew}s off (typical after wake); waiting for resync"
@@ -100,13 +115,25 @@ fi
 echo "clock skew ok: ${skew}s"
 
 # --- 2. crawl --------------------------------------------------------------
-make scrape PAGES="$PAGES" || echo "WARN: scrape exited non-zero, continuing with what was written"
+STAGE="scrape"
+make scrape PAGES="$PAGES" || { SCRAPE_FAILED=1; echo "WARN: scrape exited non-zero, continuing with what was written"; }
 
 # --- 3. load ---------------------------------------------------------------
+STAGE="load"
 make load || { echo "ERROR: load failed"; exit 1; }
 
 # --- 4. freshness + transform + tests --------------------------------------
+STAGE="dbt_freshness"
 make dbt-freshness || { echo "ERROR: dbt source freshness failed"; exit 1; }
+STAGE="dbt_build"
 make dbt-build || { echo "ERROR: dbt build failed"; exit 1; }
+
+STAGE="data_quality"
+"$PROJECT_DIR/.venv/bin/python" "$PROJECT_DIR/scripts/daily_quality.py" \
+    --log "$LOG_FILE" --date "$(date +%F)" --run-id "$RUN_ID" || exit 1
+if [ "$SCRAPE_FAILED" -ne 0 ]; then
+    STAGE="scrape"
+    exit 1
+fi
 
 echo "done: $(date '+%Y-%m-%d %H:%M:%S')"

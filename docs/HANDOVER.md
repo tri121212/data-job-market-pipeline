@@ -243,3 +243,10 @@ Một PostgreSQL tạm xác nhận advisory lock được chia sẻ giữa host 
 ## Ngày 16 — Metabase (hoàn tất)
 
 Metabase chạy profile riêng, chỉ nghe 127.0.0.1:3000, dùng PostgreSQL metadata riêng; dữ liệu mart đọc bằng role djm_metabase_reader. Ba câu hỏi và một dashboard đã tạo và kiểm tra trên giao diện cục bộ; ảnh minh họa lưu tại `docs/metabase-dashboard.png` và hiển thị trong README. Script `make metabase-dashboard` có thể dựng lại định nghĩa sau khi tạo admin; đã kiểm chứng trên Metabase mới với metadata cô lập: 3 biểu đồ có 12, 15, 15 dòng khớp SQL; chạy lại không tạo bản trùng. Cấu hình riêng tại .env.metabase, không đưa vào Git. Xem [báo cáo ngày 16](day-16-report.md).
+
+
+## Ngày 17 — chất lượng và cảnh báo launchd (đang xác nhận)
+
+Pipeline kiểm tra số dòng raw từ 1 đến 1.000.000 (cấu hình `DJM_QUALITY_MAX_ROWS`), `max(last_seen_at)` không quá 24 giờ và số dòng nạp không giảm hơn 30% so với lượt thành công hôm trước. Nếu log hôm trước không có kết quả thành công thì bỏ qua so sánh và ghi rõ trong log. `last_seen_at` là thời gian loader cập nhật, có thể bị làm mới khi replay; đây không phải bằng chứng nguồn TopDev có dữ liệu mới.
+
+Lỗi pipeline sau khi script khởi chạy kích hoạt email SMTP cấu hình ở `.env.airflow`, có bước lỗi, run_id và đường dẫn log; nếu gửi thất bại, lỗi gửi được ghi log và mã lỗi pipeline vẫn giữ nguyên. Khi máy tắt, launchd không chạy, thiếu Python hoặc mất mạng thì cơ chế này không đảm bảo gửi được cảnh báo. Không lưu mật khẩu lên repo. Chi tiết thử nghiệm tại [day-17-report.md](day-17-report.md).
