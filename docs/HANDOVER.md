@@ -250,3 +250,8 @@ Metabase chạy profile riêng, chỉ nghe 127.0.0.1:3000, dùng PostgreSQL meta
 Pipeline kiểm tra số dòng raw từ 1 đến 1.000.000 (cấu hình `DJM_QUALITY_MAX_ROWS`), `max(last_seen_at)` không quá 24 giờ và số dòng nạp không giảm hơn 30% so với lượt thành công hôm trước. Nếu log hôm trước không có kết quả thành công thì bỏ qua so sánh và ghi rõ trong log. `last_seen_at` là thời gian loader cập nhật, có thể bị làm mới khi replay; đây không phải bằng chứng nguồn TopDev có dữ liệu mới.
 
 Lỗi pipeline sau khi script khởi chạy kích hoạt email SMTP cấu hình ở `.env.airflow`, có bước lỗi, run_id và đường dẫn log; nếu gửi thất bại, lỗi gửi được ghi log và mã lỗi pipeline vẫn giữ nguyên. Khi máy tắt, launchd không chạy, thiếu Python hoặc mất mạng thì cơ chế này không đảm bảo gửi được cảnh báo. Không lưu mật khẩu lên repo. Chủ dự án đã xác nhận nhận email thử; pipeline cô lập với bước kiểm tra giả lập đã gọi SMTP thật ở chế độ thử. Chi tiết thử nghiệm tại [day-17-report.md](day-17-report.md).
+
+
+## Ngày 18 — demo cô lập
+
+`make demo` dùng hai container PostgreSQL và MinIO tạm với cổng localhost ngẫu nhiên; nạp ba tin giả vào MinIO và qua loader hiện có, chạy dbt và đối chiếu counts. Hai container được xóa sau lượt chạy; không dùng volume sản xuất. Cần Docker Desktop, Python 3.12 theo đường dẫn Makefile và mạng khi cài/tải lần đầu. Thử bản sao chưa có venv trên máy này mất 29 giây với cache thư viện và image sẵn; chưa đo lần tải lạnh. Demo không chạy crawl thật hoặc Metabase. Xem [báo cáo ngày 18](day-18-report.md).

@@ -2,7 +2,7 @@
 
 ![CI](https://github.com/tri121212/data-job-market-pipeline/actions/workflows/ci.yml/badge.svg)
 
-Pipeline ELT cho thị trường việc làm IT Việt Nam: crawl TopDev → MinIO → Postgres → dbt staging.
+Pipeline ELT cho thị trường việc làm IT Việt Nam: TopDev → MinIO → PostgreSQL → dbt → Metabase.
 Pipeline hiện chạy hằng ngày bằng launchd; dbt xây star schema và Metabase hiển thị dashboard cục bộ.
 Xem tiến độ tại [STATUS.md](STATUS.md).
 
@@ -28,6 +28,11 @@ flowchart LR
     A -->|scrape JSON-LD| B[MinIO raw/]
     B -->|loader| C[(Postgres raw)]
     C -->|dbt| D[(staging)]
+    D --> E[dimensions & facts]
+    E --> F[marts phân tích]
+    F --> G[Metabase]
+    C --> H[kiểm tra chất lượng]
+    H -->|lỗi| I[cảnh báo Gmail]
 ```
 
 Dimensions, facts và marts đã có; Airflow hỗ trợ chạy thủ công và Metabase có dashboard cục bộ. Lịch Airflow 23:00 chưa bật.
@@ -43,7 +48,7 @@ Mỗi push lên `main` và mỗi pull request chạy 2 job trên GitHub Actions
 | Job | Nội dung |
 |---|---|
 | **Lint + pytest** | `ruff check`, `ruff format --check`, `pytest -q` (~30s, không cần service) |
-| **dbt build** | Postgres 16 service + `docker/init/*.sql` + fixture `tests/fixtures/ci_raw_sample.sql`, rồi `dbt deps`, `dbt build` và kiểm tra source freshness (1 seed + 2 model + 18 test) |
+| **dbt build** | Postgres 16 service + `docker/init/*.sql` + fixture `tests/fixtures/ci_raw_sample.sql`, rồi `dbt deps`, `dbt build` và kiểm tra source freshness (1 seed + 12 model + 56 test) |
 
 CI không crawl và không cần MinIO: raw zone được nạp 3 payload mẫu đúng shape TopDev, đủ để test
 các quy tắc thật (alias skill, bucket `location`, `level` từ title, salary range/thoả thuận).
@@ -58,10 +63,20 @@ các quy tắc thật (alias skill, bucket `location`, `level` từ title, salar
 | Transformation | dbt (postgres adapter) |
 | Orchestration | launchd 7:00; Airflow chạy thủ công |
 | BI | Metabase cục bộ (Docker) |
-| Quality | dbt tests (Great Expectations dự kiến) |
+| Quality | dbt tests, freshness và kiểm tra chất lượng hằng ngày |
 | CI | GitHub Actions |
 
-## Quickstart
+## Demo dữ liệu mẫu
+
+Yêu cầu: macOS, Docker Desktop đang chạy, Python 3.12 tại `/opt/homebrew/bin/python3.12`, `make` và kết nối mạng để cài thư viện/tải image lần đầu. Trong thư mục dự án chạy:
+
+```bash
+make demo
+```
+
+Lệnh khởi tạo PostgreSQL và MinIO tạm với cổng ngẫu nhiên trên localhost, nạp 3 tin giả qua loader hiện có, chạy dbt và đối chiếu 3 tin cùng 6 dòng kỹ năng. Kết quả chỉ dùng để học, không phải dữ liệu thị trường. Container tạm được xóa sau khi chạy; không xóa các volume hay thay đổi dữ liệu pipeline hằng ngày. Lần đầu có thể lâu hơn do tải thư viện/image; demo này không mở Metabase. Muốn xem dashboard thật, xem mục Dashboard Metabase bên dưới.
+
+## Quickstart dữ liệu thật
 
 Yêu cầu: Docker Desktop đang chạy, Python 3.12 (`/opt/homebrew/bin/python3.12`).
 
@@ -128,7 +143,7 @@ tail -f logs/pipeline-$(date +%Y-%m-%d).log
 launchctl bootout gui/$(id -u)/com.tri121212.djm-daily
 ```
 
-Script `scripts/daily_pipeline.sh` tự bật Docker, crawl, load, rồi `dbt build`; log ghi vào `logs/`.
+Script `scripts/daily_pipeline.sh` tự bật Docker, crawl, load, kiểm tra freshness, chạy dbt và kiểm tra chất lượng. Lỗi có thể gửi Gmail theo cấu hình `.env.airflow`; xem [báo cáo ngày 17](docs/day-17-report.md). Log ghi vào `logs/`.
 
 | Tài nguyên | Một ngày | Một tháng |
 |---|---|---|
@@ -150,9 +165,8 @@ Lưu ý:
 ├── Makefile                # up / install / test / lint / psql
 ├── docker/init/            # SQL chạy lần đầu khi Postgres khởi tạo
 ├── ingestion/              # config, log, storage, filter, scraper, reclassify
-├── dags/                   # chỗ dành cho Airflow DAGs sau này
-├── dbt/                    # dbt project (staging models, tests, sources)
-├── quality/                # chỗ dành cho Great Expectations sau này
+├── dags/                   # Airflow DAG chạy thủ công
+├── dbt/                    # staging, dimensions, facts, marts và tests
 ├── bin/                    # helper: docker credential bypass
 ├── docs/                   # source notes, screenshots, ERD
 └── .github/workflows/      # CI
@@ -185,3 +199,5 @@ Chạy PostgreSQL và build dbt trước, sau đó chạy `make metabase-up` và
 ![Dashboard Metabase với ba biểu đồ kỹ năng, lương và công ty](docs/metabase-dashboard.png)
 
 Ảnh chụp minh họa dữ liệu tại thời điểm chụp; số liệu dashboard thay đổi theo các lượt cập nhật.
+
+Dữ liệu chỉ từ TopDev và lượt quét 40 trang đầu mỗi ngày, không đại diện toàn bộ thị trường. Lương dựa trên các tin công bố lương và `first_seen_dt` là ngày hệ thống thấy tin, không phải ngày đăng. Các lượt chạy phụ thuộc máy Mac và Docker; xem chi tiết giới hạn trong [bàn giao](docs/HANDOVER.md).
