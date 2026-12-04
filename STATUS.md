@@ -1,13 +1,13 @@
 # STATUS — tiến độ & quyết định
 
-> Cập nhật: **2026-12-03** · Hồ sơ kỹ thuật: [docs/HANDOVER.md](docs/HANDOVER.md) · Luật làm việc: [AGENTS.md](AGENTS.md)
+> Cập nhật: **2026-12-04** · Hồ sơ kỹ thuật: [docs/HANDOVER.md](docs/HANDOVER.md) · Luật làm việc: [AGENTS.md](AGENTS.md)
 > Cập nhật file này vào cuối mỗi ngày làm việc — đừng ghi tiến độ vào README.
 
 ## 1. Tổng quan
 
 | Chỉ số | Giá trị |
 |---|---|
-| Roadmap | **14 / 24 ngày** (58%) · khởi động 2026-11-24 |
+| Roadmap | **17 / 24 ngày** (71%) · khởi động 2026-11-24 |
 | Git | `main` tuyến tính, không nhánh; 1 commit/việc |
 | Test | 81 pytest (gồm 3 test Postgres cô lập khi cấu hình DSN) + 69 node dbt (1 seed, 12 model, 56 test) |
 | CI | 2 job, Run #1–#2 SUCCESS, badge *passing* |
@@ -37,7 +37,7 @@
 | 15 | Schedule, retry, alert | 🟡 retry và email thật đã kiểm chứng; SLA thử scheduler cô lập thành công; lịch 23:00 vẫn tắt, khóa chung chưa tích hợp |
 | 16 | Metabase dashboard + ảnh | ✅ dashboard và ảnh đã lưu; khôi phục và đối chiếu PostgreSQL thành công |
 | 17 | Data quality + freshness cảnh báo thật | ✅ kiểm thử chất lượng cô lập, xác nhận nhận email thử và pipeline gọi SMTP khi lỗi giả lập |
-| 18 | README final + `make demo` | ⬜ |
+| 18 | README final + `make demo` | ✅ demo cô lập chạy trên bản sao mới, đối chiếu 3 tin và 6 dòng kỹ năng |
 | 19–22 | Kafka → Spark → dashboard streaming (project 2) | ⬜ |
 | 23 | CI GitHub Actions | 🟡 xong sớm |
 | 24 | Portfolio, video demo, bullet CV | ⬜ |
@@ -108,3 +108,5 @@ Bằng chứng chi tiết: [docs/HANDOVER.md](docs/HANDOVER.md) mục 3 (dữ li
 - **2026-12-04** — ngày 17: kiểm tra chất lượng cho launchd, thử lỗi bằng PostgreSQL cô lập và email thử SMTP; đang chờ chủ dự án xác nhận nhận thư. Xem [báo cáo ngày 17](docs/day-17-report.md).
 
 - **2026-12-04** — ngày 17: chủ dự án xác nhận nhận email thử; pipeline cô lập giả lập lỗi chất lượng, thoát mã 1 và gọi SMTP gửi email thử thành công. Xem [báo cáo ngày 17](docs/day-17-report.md).
+
+- **2026-12-04** — ngày 18: cập nhật README, thêm demo PostgreSQL/MinIO cô lập; thử bản sao không có venv mất 29 giây với cache sẵn. Xem [báo cáo ngày 18](docs/day-18-report.md).

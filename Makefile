@@ -109,3 +109,8 @@ metabase-down: ## Stop Metabase without deleting its data
 
 metabase-dashboard: ## Restore the dashboard after initial Metabase setup
 	$(VENV)/bin/python scripts/metabase_dashboard.py
+
+demo: ## Run an isolated three-record demo (Docker + Python 3.12)
+	@test -x $(VENV)/bin/python || $(MAKE) install
+	@(test -x $(VENV)/bin/dbt && $(VENV)/bin/python -c 'import boto3, psycopg, pydantic_settings' 2>/dev/null) || $(VENV)/bin/pip install -r requirements.txt -r requirements-dbt.txt
+	$(VENV)/bin/python scripts/demo.py
