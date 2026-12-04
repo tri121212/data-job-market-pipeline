@@ -4,7 +4,7 @@
 
 ## 1. Dự án giải quyết bài toán gì?
 
-Mục tiêu là thu thập tin tuyển dụng IT tại Việt Nam và chuẩn bị dữ liệu để sau này trả lời: kỹ năng nào xuất hiện nhiều, mức lương thay đổi theo vị trí/kỹ năng thế nào, công ty nào tuyển nhiều. Dự án hiện đã thu thập và chuẩn hóa bước đầu; **đã có marts phân tích; dashboard chưa có**, nên chưa nên coi các câu hỏi này đã được trả lời đầy đủ.
+Mục tiêu là thu thập tin tuyển dụng IT tại Việt Nam và chuẩn bị dữ liệu để sau này trả lời: kỹ năng nào xuất hiện nhiều, mức lương thay đổi theo vị trí/kỹ năng thế nào, công ty nào tuyển nhiều. Dự án hiện đã thu thập và chuẩn hóa bước đầu; **đã có marts phân tích và dashboard Metabase cục bộ**; kết quả phản ánh dữ liệu thu thập được, chưa đại diện toàn thị trường.
 
 ## 2. Workflow đang chạy
 
@@ -18,7 +18,7 @@ Mục tiêu là thu thập tin tuyển dụng IT tại Việt Nam và chuẩn b�
   → logs/: tra kết quả và run_id
 
 Hiện tại: staging → dimensions → facts → marts
-Tương lai: marts → dashboard
+Hiện tại: marts → dashboard Metabase cục bộ
 ```
 
 Một job ví dụ: hệ thống lấy ID số cuối URL làm `source_id`, giữ dữ liệu gốc trong `payload` JSONB, sau đó dbt tạo thông tin đã chuẩn hóa và tách danh sách skill thành các dòng. SHA-256 chỉ là phương án dự phòng khi không lấy được ID. `raw.job_postings` là nguồn sự thật; chỉ loader ghi vào bảng này.
@@ -55,7 +55,7 @@ Một job ví dụ: hệ thống lấy ID số cuối URL làm `source_id`, gi�
 | Ngày 11 | Marts và incremental | Tạo bảng phục vụ câu hỏi phân tích, ít nhất một model incremental; học cập nhật từng phần và kiểm tra chạy lại. | ✅ Đã làm |
 | Ngày 12 | dbt docs và lineage | Mô tả model/cột chính, tạo catalog và kiểm tra quan hệ phụ thuộc. | ✅ Đã làm |
 | Ngày 13–15 | Airflow, backfill, lịch/retry/alert | Ngày 13–14 đã có DAG và replay thủ công theo ngày; launchd vẫn chạy 7:00. Ngày 15 có lịch mặc định tắt, retry và email Airflow đã thử Gmail thật; SLA đã thử scheduler cô lập; lịch vẫn tắt, khóa chống chạy chồng chưa tích hợp. | 🟡 Đang làm |
-| Ngày 16–18 | Metabase, chất lượng và demo | Ngày 16 đã dựng dashboard, đang kiểm tra giao diện và ảnh; cảnh báo dữ liệu, README/demo còn lại. | 🟡 Đang làm |
+| Ngày 16–18 | Metabase, chất lượng và demo | Ngày 16 hoàn tất dashboard và ảnh; cảnh báo dữ liệu, README/demo còn lại. | 🟡 Đang làm |
 | Ngày 19–22 | Streaming: Kafka → Spark → dashboard | Nhánh học/project thứ hai theo roadmap gốc; chỉ làm khi đi tới giai đoạn này. | ⬜ Chưa làm |
 | Ngày 23–24 | CI và portfolio | CI 2 job đã có; hoàn thiện portfolio/video/bullet CV còn lại. | 🟡 CI đã làm sớm |
 

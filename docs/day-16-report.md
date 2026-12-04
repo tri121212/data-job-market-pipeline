@@ -1,4 +1,4 @@
-# Báo cáo ngày 16 — Metabase (đang thực hiện)
+# Báo cáo ngày 16 — Metabase (hoàn tất)
 
 Ngày 03/12/2026: đã chạy Metabase v0.65.7 ở localhost:3000 cùng PostgreSQL metadata riêng, tạo dashboard gồm xu hướng kỹ năng theo ngày lần đầu thấy, lương trung vị theo kỹ năng (VND/tháng), và công ty có nhiều tin nhất.
 
@@ -24,7 +24,7 @@ Lệnh yêu cầu email và mật khẩu admin, không lưu mật khẩu. Nếu 
 
 ## Cần làm tiếp
 
-Đã kiểm tra ba biểu đồ trên giao diện. Chưa lưu được ảnh dashboard; đã thử dựng lại thành công trên Metabase mới chạy trong container tạm, dùng metadata độc lập và kết nối tài khoản chỉ đọc. Ba biểu đồ dựng lại trả lần lượt 12, 15, 15 dòng, khớp các truy vấn SQL trực tiếp; chạy script lần hai nhận ra dashboard đã có và giữ nguyên. Container thử đã dừng. Không tính ngày 16 hoàn tất cho đến khi các việc đó được kiểm chứng. Ngày 15 vẫn còn khóa chống chạy chồng chưa tích hợp.
+Đã kiểm tra ba biểu đồ trên giao diện và lưu [ảnh dashboard](metabase-dashboard.png) trong repo. Đã thử dựng lại thành công trên Metabase mới chạy trong container tạm, dùng metadata độc lập và kết nối tài khoản chỉ đọc. Ba biểu đồ dựng lại trả lần lượt 12, 15, 15 dòng, khớp các truy vấn SQL trực tiếp; chạy script lần hai nhận ra dashboard đã có và giữ nguyên. Container thử đã dừng. Ngày 15 vẫn còn khóa chống chạy chồng chưa tích hợp.
 
 ## Đối chiếu PostgreSQL ngày 04/12/2026
 

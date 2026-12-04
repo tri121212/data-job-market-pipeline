@@ -181,3 +181,7 @@ Lưu ý:
 ## Dashboard Metabase
 
 Chạy PostgreSQL và build dbt trước, sau đó chạy `make metabase-up` và mở [Metabase trên máy](http://localhost:3000). Dashboard hiện tại lưu trong volume PostgreSQL riêng của Metabase; dữ liệu lấy qua tài khoản chỉ đọc các bảng phân tích. Xem [báo cáo ngày 16](docs/day-16-report.md) để biết cách đăng nhập và giới hạn.
+
+![Dashboard Metabase với ba biểu đồ kỹ năng, lương và công ty](docs/metabase-dashboard.png)
+
+Ảnh chụp minh họa dữ liệu tại thời điểm chụp; số liệu dashboard thay đổi theo các lượt cập nhật.
