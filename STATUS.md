@@ -36,7 +36,7 @@
 | 14 | Incremental & backfill theo `{{ ds }}` | ✅ replay thủ công 7 ngày trên fixture cô lập |
 | 15 | Schedule, retry, alert | 🟡 retry và email thật đã kiểm chứng; SLA thử scheduler cô lập thành công; lịch 23:00 vẫn tắt, khóa chung chưa tích hợp |
 | 16 | Metabase dashboard + ảnh | ✅ dashboard và ảnh đã lưu; khôi phục và đối chiếu PostgreSQL thành công |
-| 17 | Data quality + freshness cảnh báo thật | 🟡 đã kiểm thử lỗi cô lập và Gmail chấp nhận email thử; chờ xác nhận nhận thư |
+| 17 | Data quality + freshness cảnh báo thật | ✅ kiểm thử chất lượng cô lập, xác nhận nhận email thử và pipeline gọi SMTP khi lỗi giả lập |
 | 18 | README final + `make demo` | ⬜ |
 | 19–22 | Kafka → Spark → dashboard streaming (project 2) | ⬜ |
 | 23 | CI GitHub Actions | 🟡 xong sớm |
@@ -106,3 +106,5 @@ Bằng chứng chi tiết: [docs/HANDOVER.md](docs/HANDOVER.md) mục 3 (dữ li
 - **2026-12-04** — ngày 16 hoàn tất: lưu ảnh dashboard vào README và báo cáo; đã kiểm chứng khôi phục, truy vấn và quyền đọc.
 
 - **2026-12-04** — ngày 17: kiểm tra chất lượng cho launchd, thử lỗi bằng PostgreSQL cô lập và email thử SMTP; đang chờ chủ dự án xác nhận nhận thư. Xem [báo cáo ngày 17](docs/day-17-report.md).
+
+- **2026-12-04** — ngày 17: chủ dự án xác nhận nhận email thử; pipeline cô lập giả lập lỗi chất lượng, thoát mã 1 và gọi SMTP gửi email thử thành công. Xem [báo cáo ngày 17](docs/day-17-report.md).

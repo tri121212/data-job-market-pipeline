@@ -1,6 +1,6 @@
 # Báo cáo ngày 17 — Chất lượng dữ liệu và cảnh báo
 
-Ngày 04/12/2026: bổ sung kiểm tra cho pipeline launchd và email dùng cấu hình SMTP hiện có tại `.env.airflow`. Email thử gửi đến địa chỉ cảnh báo đã cấu hình, không đưa thông tin đăng nhập vào repo. SMTP trả thành công; đang chờ xác nhận nhận được trong hộp thư.
+Ngày 04/12/2026: bổ sung kiểm tra cho pipeline launchd và email dùng cấu hình SMTP hiện có tại `.env.airflow`. Email thử gửi đến địa chỉ cảnh báo đã cấu hình, không đưa thông tin đăng nhập vào repo. SMTP trả thành công và chủ dự án xác nhận đã nhận được email thử đầu tiên.
 
 ## Các kiểm tra
 
@@ -11,7 +11,7 @@ Ngày 04/12/2026: bổ sung kiểm tra cho pipeline launchd và email dùng cấ
 
 ## Bằng chứng
 
-Lượt sáng 04/12: raw 113 dòng; lượt hiện tại nạp 38 dòng so với 29 dòng từ ngày trước, `quality.passed`. PostgreSQL tạm chứa 1 dòng quá 24 giờ: kiểm tra phát hiện freshness lỗi và trả mã 1. Một pipeline tạm với lỗi giả lập cũng trả mã 1 và gọi cảnh báo ở bước `data_quality`. SMTP báo `alert.sent` cho thư thử ghi rõ đây là giả lập.
+Lượt sáng 04/12: raw 113 dòng; lượt hiện tại nạp 38 dòng so với 29 dòng từ ngày trước, `quality.passed`. PostgreSQL tạm chứa 1 dòng quá 24 giờ: kiểm tra phát hiện freshness lỗi và trả mã 1. Một pipeline tạm với lỗi giả lập cũng trả mã 1 và gọi cảnh báo ở bước `data_quality`. SMTP báo `alert.sent` cho thư thử ghi rõ đây là giả lập; chủ dự án xác nhận đã nhận. Một lần thử tiếp theo chạy bản sao pipeline với các bước Docker/make và bước kiểm tra chất lượng được giả lập: pipeline thoát mã 1, gọi script email thật ở chế độ thử và SMTP báo `alert.sent`. Việc nhận email thứ hai chưa được xác nhận.
 
 ## Giới hạn vận hành
 
