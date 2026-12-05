@@ -57,7 +57,8 @@ Một job ví dụ: hệ thống lấy ID số cuối URL làm `source_id`, gi�
 | Ngày 13–15 | Airflow, backfill, lịch/retry/alert | Ngày 13–14 đã có DAG và replay thủ công theo ngày; launchd vẫn chạy 7:00. Ngày 15 có lịch mặc định tắt, retry và email Airflow đã thử Gmail thật; SLA đã thử scheduler cô lập; lịch vẫn tắt, khóa chống chạy chồng chưa tích hợp. | 🟡 Đang làm |
 | Ngày 16–18 | Metabase, chất lượng và demo | Ngày 16 hoàn tất dashboard và ảnh; ngày 17 đã kiểm thử chất lượng và cảnh báo Gmail; ngày 18 có README và demo dữ liệu mẫu cô lập. | ✅ Đã làm |
 | Ngày 19 | Kafka và producer/consumer | Nhận sự kiện công khai qua WebSocket, gửi và đọc từ Kafka. | ✅ Đã kiểm chứng ngắn |
-| Ngày 20–22 | Streaming: Spark → dashboard | Aggregate, kiểm thử dữ liệu trễ/trùng và trực quan hóa. | ⬜ Chưa làm |
+| Ngày 20 | Spark Structured Streaming | Aggregate theo phút, Parquet và checkpoint; thử dữ liệu giả và restart. | ✅ Đã kiểm chứng cô lập |
+| Ngày 21–22 | Dữ liệu trễ/trùng và dashboard | Kiểm thử xử lý trễ/trùng và trực quan hóa. | ⬜ Chưa làm |
 | Ngày 23–24 | CI và portfolio | CI 2 job đã có; hoàn thiện portfolio/video/bullet CV còn lại. | 🟡 CI đã làm sớm |
 
 Roadmap gốc có mục tiêu và bài tập chi tiết hơn: [roadmap-24-days.md](roadmap-24-days.md). Không hiểu các con số ngày là lịch cam kết thực tế.

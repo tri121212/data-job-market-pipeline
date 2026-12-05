@@ -12,7 +12,7 @@
 | Luồng | sitemap → JSON-LD → MinIO JSONL → Postgres `raw` (JSONB) → dbt staging → dimensions → facts → marts phân tích |
 | Chạy thật | `launchd` 7:00 hằng ngày, $0/tháng · hoặc `make ingest` |
 | Đã có | ingestion, loader idempotent, 2 staging model, 4 dimension, 2 fact, 4 mart, 56 dbt test, 75 pytest (gồm test Postgres khi cấu hình DSN), CI xanh, log JSON |
-| Chưa có | Spark và dashboard streaming (project 2) |
+| Chưa có | xử lý trễ/trùng hoàn chỉnh và dashboard streaming (project 2) |
 
 ## 2. Kiến trúc hiện tại
 
@@ -259,3 +259,7 @@ Lỗi pipeline sau khi script khởi chạy kích hoạt email SMTP cấu hình 
 ## Ngày 19 — Kafka streaming
 
 Project học tập độc lập nằm tại `crypto_streaming/`: Kafka KRaft một broker, producer đọc dữ liệu giao dịch công khai qua WebSocket và consumer CLI. Đã thử 15 sự kiện và đọc lại 10 sự kiện với key và timestamp; chưa có Spark, xử lý mất dữ liệu khi ngắt kết nối hoặc exactly-once. Xem [báo cáo ngày 19](day-19-report.md).
+
+## Ngày 20 — Spark streaming
+
+`crypto_streaming/stream_job.py` đọc Kafka, tính nến phút theo thời gian giao dịch UTC, ghi Parquet và checkpoint vào MinIO riêng. Đã thử dữ liệu giả và restart checkpoint; chưa kiểm chứng exactly-once toàn hệ thống hay xử lý sự kiện trễ 5 phút. Xem [báo cáo ngày 20](day-20-report.md).
