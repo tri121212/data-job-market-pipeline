@@ -43,6 +43,15 @@ jobs:
           pip install -r requirements.txt
           python -m unittest check_producer -v
 
+  spark-test:
+    name: Spark candle test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test candle aggregation
+        run: |
+          docker run --rm -v "$PWD/crypto_streaming:/app:ro" --entrypoint /opt/spark/bin/spark-submit apache/spark:3.5.3-python3 --master local[2] /app/check_spark.py
+
   # The warehouse side: real Postgres, real schema, real dbt models and tests.
   dbt:
     name: dbt build (Postgres 16)
