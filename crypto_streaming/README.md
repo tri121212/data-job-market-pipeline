@@ -57,3 +57,32 @@ docker run --rm -v "$PWD:/app:ro" --entrypoint /opt/spark/bin/spark-submit apach
 ```
 
 Watermark trễ 2 phút theo **event time**; append mode chỉ xuất cửa sổ sau khi watermark vượt cuối cửa sổ, không đảm bảo có kết quả ngay sau 2 phút đồng hồ nếu không có sự kiện mới. Checkpoint giúp thử phục hồi nhưng không tự loại sự kiện trùng ở nguồn; chưa kiểm thử exactly-once tổng thể, lỗi giữa lúc commit hoặc vận hành dài hạn. MinIO/S3 giả lập, một broker và một node Spark phục vụ học tập; không dùng dữ liệu nhạy cảm.
+
+## Ngày 21: xử lý trễ và trùng trong PostgreSQL cô lập
+
+Lựa chọn chạy thêm job `reliable`: đọc cùng topic Kafka, ghi sự kiện vào PostgreSQL riêng theo khóa `(symbol, trade_id)` và cập nhật bảng `stream_candles` theo `(symbol, window_ms)` trong cùng giao dịch. Gửi lại cùng ID và nội dung không làm tăng số dòng; ID trùng nhưng nội dung khác báo lỗi và rollback cả batch. Khi sự kiện mới tới muộn, job tính lại cửa sổ bị ảnh hưởng từ các sự kiện đã lưu. Luồng này giữ sự kiện không giới hạn thời gian và **không dùng watermark 2 phút**; output của nó là PostgreSQL, độc lập với Parquet ngày 20.
+
+Từ `crypto_streaming/`, thiết lập các biến MinIO như hướng dẫn ngày 20, rồi chạy trong zsh:
+
+```bash
+read -rs 'STREAM_DB_PASSWORD?Mật khẩu PostgreSQL thử nghiệm: '
+echo
+export STREAM_DB_PASSWORD
+../.venv/bin/pip install psycopg2-binary==2.9.10
+docker compose --profile reliable up -d kafka stream-minio stream-db
+docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic crypto.trades --partitions 1 --replication-factor 1
+../.venv/bin/python setup_bucket.py
+docker compose --profile reliable build reliable
+docker compose --profile reliable run --rm --no-deps reliable
+```
+
+Cần đợi dịch vụ sẵn sàng và tạo bucket trước khi chạy job. Mật khẩu PostgreSQL được lưu vào volume khi tạo lần đầu; giữ cùng mật khẩu và volume để khởi động lại. Tạo sự kiện bằng producer hoặc fixture thử nghiệm ở môi trường riêng. Xem kết quả:
+
+```bash
+docker compose --profile reliable exec stream-db psql -U stream -d stream -c 'SELECT symbol, to_timestamp(window_ms / 1000.0) AS window_utc, open, high, low, close, volume, trades FROM stream_candles ORDER BY window_ms DESC LIMIT 10;'
+../.venv/bin/python check_reliable.py
+```
+
+`check_reliable.py` tạo dữ liệu giả với mã ngẫu nhiên và ghi vào PostgreSQL streaming tại localhost:15434; chỉ chạy trên môi trường thử nghiệm. Muốn dừng, Ctrl+C ở job rồi `docker compose --profile reliable stop`. Không xóa volume nếu cần giữ dữ liệu/checkpoint.
+
+Giới hạn: `foreachBatch` có thể gọi lại; khóa sự kiện và transaction làm lượt thử replay trở nên idempotent trong PostgreSQL, không chứng minh exactly-once từ nguồn WebSocket. Nếu nguồn không gửi sự kiện khi mất kết nối thì hệ thống không tự khôi phục. Dữ liệu không hợp lệ bị lọc, chưa có hàng đợi xử lý lỗi. Job chỉ phù hợp demo: batch tối đa 5.000 bản ghi được xử lý tuần tự ở driver; lưu vô hạn, không có chính sách dọn, và mỗi lần trễ phải tính lại cửa sổ. Hai job cùng dùng topic nhưng checkpoint và output riêng; không chạy hai bản `reliable` cùng checkpoint. Ngày 22 cần chọn nguồn output phù hợp cho dashboard.

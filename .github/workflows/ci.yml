@@ -107,6 +107,14 @@ jobs:
           TEST_POSTGRES_DSN: postgresql://djm:djm_dev_password@localhost:5432/jobmarket
         run: pytest -q tests/test_load_postgres.py
 
+      - name: Streaming sink tests (Postgres)
+        working-directory: crypto_streaming
+        env:
+          STREAM_TEST_DSN: postgresql://djm:djm_dev_password@localhost:5432/jobmarket
+        run: |
+          pip install psycopg2-binary==2.9.10
+          python check_reliable.py
+
       - name: dbt deps + build
         working-directory: dbt
         run: |
