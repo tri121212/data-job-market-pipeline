@@ -37,6 +37,12 @@ jobs:
       - name: Unit tests
         run: pytest -q
 
+      - name: Streaming unit tests
+        working-directory: crypto_streaming
+        run: |
+          pip install -r requirements.txt
+          python -m unittest check_producer -v
+
   # The warehouse side: real Postgres, real schema, real dbt models and tests.
   dbt:
     name: dbt build (Postgres 16)
