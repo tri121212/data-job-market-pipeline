@@ -7,7 +7,7 @@
 
 | Chỉ số | Giá trị |
 |---|---|
-| Roadmap | **19 / 24 ngày** (79%) · khởi động 2026-11-24 |
+| Roadmap | **20 / 24 ngày** (83%) · khởi động 2026-11-24 |
 | Git | `main` tuyến tính, không nhánh; 1 commit/việc |
 | Test | 81 pytest (gồm 3 test Postgres cô lập khi cấu hình DSN) + 69 node dbt (1 seed, 12 model, 56 test) |
 | CI | lint/pytest, dbt và kiểm thử phép tính Spark |
@@ -40,7 +40,8 @@
 | 18 | README final + `make demo` | ✅ demo cô lập chạy trên bản sao mới, đối chiếu 3 tin và 6 dòng kỹ năng |
 | 19 | Kafka + producer/consumer streaming (project 2) | ✅ thử 15 sự kiện thật qua Kafka |
 | 20 | Spark Structured Streaming + Parquet | ✅ thử Kafka → Spark → MinIO và restart checkpoint cô lập |
-| 21–22 | Dữ liệu trễ/trùng → dashboard streaming | ⬜ |
+| 21 | Dữ liệu trễ/trùng và replay | ✅ thử Kafka → Spark → PostgreSQL cô lập |
+| 22 | Dashboard streaming | ⬜ |
 | 23 | CI GitHub Actions | 🟡 xong sớm |
 | 24 | Portfolio, video demo, bullet CV | ⬜ |
 
@@ -116,3 +117,5 @@ Bằng chứng chi tiết: [docs/HANDOVER.md](docs/HANDOVER.md) mục 3 (dữ li
 - **2026-12-05** — ngày 19: Kafka KRaft, producer WebSocket dữ liệu công khai và consumer CLI; thử 15 sự kiện qua Kafka. Xem [báo cáo ngày 19](docs/day-19-report.md).
 
 - **2026-12-05** — ngày 20: Spark tổng hợp theo phút, lưu Parquet và checkpoint MinIO riêng; đối chiếu dữ liệu giả và thử restart. Xem [báo cáo ngày 20](docs/day-20-report.md).
+
+- **2026-12-05** — ngày 21: thử sự kiện trễ, trùng, rollback và restart với Kafka/Spark/PostgreSQL cô lập. Xem [báo cáo ngày 21](docs/day-21-report.md).

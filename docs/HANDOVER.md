@@ -12,7 +12,7 @@
 | Luồng | sitemap → JSON-LD → MinIO JSONL → Postgres `raw` (JSONB) → dbt staging → dimensions → facts → marts phân tích |
 | Chạy thật | `launchd` 7:00 hằng ngày, $0/tháng · hoặc `make ingest` |
 | Đã có | ingestion, loader idempotent, 2 staging model, 4 dimension, 2 fact, 4 mart, 56 dbt test, 75 pytest (gồm test Postgres khi cấu hình DSN), CI xanh, log JSON |
-| Chưa có | xử lý trễ/trùng hoàn chỉnh và dashboard streaming (project 2) |
+| Chưa có | kiểm chứng exactly-once end-to-end và dashboard streaming (project 2) |
 
 ## 2. Kiến trúc hiện tại
 
@@ -263,3 +263,7 @@ Project học tập độc lập nằm tại `crypto_streaming/`: Kafka KRaft m�
 ## Ngày 20 — Spark streaming
 
 `crypto_streaming/stream_job.py` đọc Kafka, tính nến phút theo thời gian giao dịch UTC, ghi Parquet và checkpoint vào MinIO riêng. Đã thử dữ liệu giả và restart checkpoint; chưa kiểm chứng exactly-once toàn hệ thống hay xử lý sự kiện trễ 5 phút. Xem [báo cáo ngày 20](day-20-report.md).
+
+## Ngày 21 — dữ liệu trễ và trùng
+
+Job `crypto_streaming/reliable_job.py` đọc Kafka, ghi sự kiện và tổng hợp vào PostgreSQL streaming riêng bằng giao dịch và khóa duy nhất; checkpoint MinIO riêng. Đã thử trễ gần 6 phút, trùng và restart trên dữ liệu giả; chưa chứng minh exactly-once end-to-end. Output PostgreSQL độc lập với Parquet ngày 20. Xem [báo cáo ngày 21](day-21-report.md).
