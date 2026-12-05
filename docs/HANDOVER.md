@@ -12,7 +12,7 @@
 | Luồng | sitemap → JSON-LD → MinIO JSONL → Postgres `raw` (JSONB) → dbt staging → dimensions → facts → marts phân tích |
 | Chạy thật | `launchd` 7:00 hằng ngày, $0/tháng · hoặc `make ingest` |
 | Đã có | ingestion, loader idempotent, 2 staging model, 4 dimension, 2 fact, 4 mart, 56 dbt test, 75 pytest (gồm test Postgres khi cấu hình DSN), CI xanh, log JSON |
-| Chưa có | streaming (project 2) |
+| Chưa có | Spark và dashboard streaming (project 2) |
 
 ## 2. Kiến trúc hiện tại
 
@@ -255,3 +255,7 @@ Lỗi pipeline sau khi script khởi chạy kích hoạt email SMTP cấu hình 
 ## Ngày 18 — demo cô lập
 
 `make demo` dùng hai container PostgreSQL và MinIO tạm với cổng localhost ngẫu nhiên; nạp ba tin giả vào MinIO và qua loader hiện có, chạy dbt và đối chiếu counts. Hai container được xóa sau lượt chạy; không dùng volume sản xuất. Cần Docker Desktop, Python 3.12 theo đường dẫn Makefile và mạng khi cài/tải lần đầu. Thử bản sao chưa có venv trên máy này mất 29 giây với cache thư viện và image sẵn; chưa đo lần tải lạnh. Demo không chạy crawl thật hoặc Metabase. Xem [báo cáo ngày 18](day-18-report.md).
+
+## Ngày 19 — Kafka streaming
+
+Project học tập độc lập nằm tại `crypto_streaming/`: Kafka KRaft một broker, producer đọc dữ liệu giao dịch công khai qua WebSocket và consumer CLI. Đã thử 15 sự kiện và đọc lại 10 sự kiện với key và timestamp; chưa có Spark, xử lý mất dữ liệu khi ngắt kết nối hoặc exactly-once. Xem [báo cáo ngày 19](day-19-report.md).
