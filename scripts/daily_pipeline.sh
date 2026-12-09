@@ -71,24 +71,19 @@ done
 # resync, and restart Docker Desktop only if waiting is not enough.
 MAX_SKEW=600
 
-clock_skew() {
-    local host_ts vm_ts delta
-    host_ts=$(date +%s)
-    vm_ts=$(docker compose exec -T minio date +%s 2>/dev/null | tr -d '\r')
-    case "$vm_ts" in
-        ''|*[!0-9]*) echo 0; return ;;   # cannot measure; assume in sync
-    esac
-    delta=$((host_ts - vm_ts))
-    echo $((delta < 0 ? -delta : delta))
+source "$PROJECT_DIR/scripts/clock_check.sh"
+
+read_clock_skew() {
+    skew=$(clock_skew) || { echo "ERROR: could not measure Docker clock skew"; exit 1; }
 }
 
 STAGE="clock_sync"
-skew=$(clock_skew)
+read_clock_skew
 if [ "$skew" -gt "$MAX_SKEW" ]; then
     echo "WARN: docker VM clock is ${skew}s off (typical after wake); waiting for resync"
     for _ in $(seq 1 30); do
         sleep 20
-        skew=$(clock_skew)
+        read_clock_skew
         [ "$skew" -le "$MAX_SKEW" ] && break
         echo "  still ${skew}s off"
     done
@@ -104,7 +99,7 @@ if [ "$skew" -gt "$MAX_SKEW" ]; then
         sleep 2
     done
     make up || { echo "ERROR: docker compose up failed after restart"; exit 1; }
-    skew=$(clock_skew)
+    read_clock_skew
 fi
 
 if [ "$skew" -gt "$MAX_SKEW" ]; then
@@ -113,6 +108,11 @@ if [ "$skew" -gt "$MAX_SKEW" ]; then
 fi
 
 echo "clock skew ok: ${skew}s"
+
+# Verify a signed read before making network requests to the source site.
+"$PROJECT_DIR/.venv/bin/python" -m scripts.check_storage || {
+    echo "ERROR: signed MinIO preflight failed"; exit 1;
+}
 
 # --- 2. crawl --------------------------------------------------------------
 STAGE="scrape"
