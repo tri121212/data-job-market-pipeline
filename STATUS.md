@@ -71,6 +71,8 @@ Bằng chứng chi tiết: [docs/HANDOVER.md](docs/HANDOVER.md) mục 3 (dữ li
 
 ## 5. Nhật ký
 
+- **2026-12-11** — lượt 10/12 lỗi kết nối cả 40 sitemap; trước 7h ngày 11/12 nguồn đã phản hồi khi kiểm tra. Crawler được bổ sung dừng sau ba lỗi kết nối sitemap liên tiếp, lưu trạng thái để chạy lại. Chưa có kết quả lịch 7h ngày 11/12. Xem [báo cáo](docs/pipeline-recovery-2026-12-11.md).
+
 - **2026-12-09** — lượt 7h thất bại vì MinIO báo lệch giờ; lượt chạy lại bị dừng sau ba trang TopDev lỗi HTTPS. Chưa hoàn tất nạp dữ liệu ngày 09/12. Bộ kiểm tra đồng hồ được tăng cường, chưa chứng minh nguyên nhân lệch giờ buổi sáng. Chi tiết: [báo cáo xử lý sự cố](docs/pipeline-recovery-2026-12-09.md).
 
 - **2026-12-01 sáng** — sửa clock-skew guard · logging JSON · đóng ngày 5 & 8 · CI xanh.

@@ -108,6 +108,73 @@ def test_sitemap_failure_marks_page_failed(monkeypatch, settings):
     assert result.warnings and "failed" in result.warnings[0]
 
 
+def test_sitemap_outage_stops_after_three_and_resumes(monkeypatch, settings):
+    import requests
+
+    store = FakeStore()
+    calls = []
+    monkeypatch.setattr(scrape, "get_settings", lambda: settings)
+    monkeypatch.setattr(scrape.ObjectStore, "from_settings", lambda settings: store)
+    monkeypatch.setattr(scrape, "RateLimitedSession", lambda delay: requests.Session())
+
+    def unavailable(page, session):
+        calls.append(page)
+        raise requests.exceptions.SSLError("connection failed")
+
+    monkeypatch.setattr(scrape, "sitemap_job_urls", unavailable)
+    assert scrape.main(["--date", "2026-11-26", "--pages", "5"]) == 2
+    assert calls == [1, 2, 3]
+    state = scrape.load_state(store, "2026-11-26")
+    assert state["failed_pages"] == [1, 2, 3]
+    assert state["done_pages"] == []
+    assert store.get_json(scrape.meta_key("2026-11-26"))["pages_unattempted"] == 2
+
+    calls.clear()
+    monkeypatch.setattr(scrape, "sitemap_job_urls", lambda page, session: calls.append(page) or [])
+    assert scrape.main(["--date", "2026-11-26", "--pages", "5"]) == 0
+    assert calls == [1, 2, 3, 4, 5]
+    state = scrape.load_state(store, "2026-11-26")
+    assert state["failed_pages"] == []
+    assert state["done_pages"] == [1, 2, 3, 4, 5]
+
+
+def test_valid_sitemap_resets_consecutive_connection_failures(monkeypatch, settings):
+    import requests
+
+    store = FakeStore()
+    calls = []
+    monkeypatch.setattr(scrape, "get_settings", lambda: settings)
+    monkeypatch.setattr(scrape.ObjectStore, "from_settings", lambda settings: store)
+    monkeypatch.setattr(scrape, "RateLimitedSession", lambda delay: requests.Session())
+
+    def intermittent(page, session):
+        calls.append(page)
+        if page != 3:
+            raise requests.ConnectionError("offline")
+        return []
+
+    monkeypatch.setattr(scrape, "sitemap_job_urls", intermittent)
+    assert scrape.main(["--date", "2026-11-26", "--pages", "5"]) == 2
+    assert calls == [1, 2, 3, 4, 5]
+    assert scrape.load_state(store, "2026-11-26")["done_pages"] == [3]
+
+
+def test_retry_error_unwraps_connection_failure(monkeypatch, settings):
+    import requests
+    from tenacity import Future, RetryError
+
+    future = Future(3)
+    future.set_exception(requests.exceptions.SSLError("connection failed"))
+
+    def fail(page, session):
+        raise RetryError(future)
+
+    monkeypatch.setattr(scrape, "sitemap_job_urls", fail)
+    result = scrape.crawl_page(1, "2026-11-26", FakeStore(), object(), settings, set())
+    assert result.sitemap_connection_failed
+    assert "connection failed" in result.warnings[0]
+
+
 def test_state_roundtrip_and_resume(settings):
     store = FakeStore()
     state = scrape.load_state(store, "2026-11-26")
