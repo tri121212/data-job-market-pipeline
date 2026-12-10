@@ -48,6 +48,7 @@ from .storage import (
 
 VN_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 log = get_logger(__name__)
+MAX_CONSECUTIVE_SITEMAP_CONNECTION_FAILURES = 3
 
 
 class RateLimitedSession(requests.Session):
@@ -95,6 +96,7 @@ class PageResult:
     ok: bool = False
     warnings: list[str] = field(default_factory=list)
     failed_urls: list[str] = field(default_factory=list)
+    sitemap_connection_failed: bool = False
     jobs_seen: int = 0
     jobs_skipped: int = 0
     jobs_it: int = 0
@@ -117,7 +119,11 @@ def crawl_page(
     try:
         urls = retry_urls if retry_urls is not None else sitemap_job_urls(page, session)
     except (requests.RequestException, RetryError, ValueError) as exc:
-        result.warnings.append(f"sitemap page {page} failed: {exc}")
+        underlying = exc.last_attempt.exception() if isinstance(exc, RetryError) else exc
+        result.sitemap_connection_failed = isinstance(
+            underlying, requests.ConnectionError | requests.Timeout
+        )
+        result.warnings.append(f"sitemap page {page} failed: {underlying}")
         return result
 
     if not urls:
@@ -270,6 +276,7 @@ def main(argv: list[str] | None = None) -> int:
         "jobs_duplicate": 0,
     }
 
+    consecutive_sitemap_connection_failures = 0
     with RateLimitedSession(settings.request_delay_seconds) as session:
         for page in pages:
             pending = state["failed_urls"].get(str(page))
@@ -315,6 +322,24 @@ def main(argv: list[str] | None = None) -> int:
             )
             for warning in result.warnings:
                 log.warning("scrape.warning", page=page, detail=warning)
+
+            if result.sitemap_connection_failed:
+                consecutive_sitemap_connection_failures += 1
+            else:
+                consecutive_sitemap_connection_failures = 0
+            if (
+                consecutive_sitemap_connection_failures
+                >= MAX_CONSECUTIVE_SITEMAP_CONNECTION_FAILURES
+            ):
+                summary["pages_unattempted"] = (
+                    len(pages) - summary["pages_ok"] - summary["pages_failed"]
+                )
+                log.error(
+                    "scrape.sitemap_connection_abort",
+                    consecutive_failures=consecutive_sitemap_connection_failures,
+                    pages_unattempted=summary["pages_unattempted"],
+                )
+                break
 
     summary["elapsed_seconds"] = round(time.monotonic() - started, 1)
     summary["finished_at"] = datetime.now(VN_TZ).isoformat(timespec="seconds")

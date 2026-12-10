@@ -135,6 +135,8 @@ make dbt-docs                # tạo và phục vụ tài liệu dbt
 
 ## 9. Vận hành
 
+Ngày 11/12: crawler dừng sớm sau ba lỗi kết nối sitemap liên tiếp, giữ trạng thái để retry; chưa xác định nguyên nhân sâu lỗi HTTPS ngày 10/12. Xem [báo cáo sự cố](pipeline-recovery-2026-12-11.md).
+
 Ngày 09/12: lượt 7h lỗi lệch giờ MinIO; lượt chạy lại không hoàn tất vì ba sitemap TopDev lỗi HTTPS. Kiểm tra đồng hồ dừng khi không đo được và thử đọc MinIO có ký trước crawl; không đảm bảo đồng hồ ổn định suốt lượt chạy. Xem [báo cáo sự cố](pipeline-recovery-2026-12-09.md).
 
 - **Lịch:** launchd 7:00; `launchctl kickstart -k gui/$(id -u)/com.tri121212.djm-daily` chạy ngay; `bootout` gỡ.
