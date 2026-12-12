@@ -3,6 +3,7 @@
 import argparse
 import smtplib
 import ssl
+import time
 from datetime import datetime
 from email.message import EmailMessage
 from pathlib import Path
@@ -11,6 +12,18 @@ from zoneinfo import ZoneInfo
 from dotenv import dotenv_values
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+def connect_smtp(host, port):
+    """Retry only connection failures, before any message can be submitted."""
+    for attempt in range(3):
+        try:
+            return smtplib.SMTP(host, port, timeout=30)
+        except OSError:
+            if attempt == 2:
+                raise
+            print(f"alert.connect_retry attempt={attempt + 1}")
+            time.sleep(5 * (2**attempt))
 
 
 def send_alert(stage, run_id, log_path, test=False):
@@ -57,7 +70,7 @@ def send_alert(stage, run_id, log_path, test=False):
     )
     host = config.get("AIRFLOW__SMTP__SMTP_HOST", "smtp.gmail.com")
     port = int(config.get("AIRFLOW__SMTP__SMTP_PORT", "587"))
-    with smtplib.SMTP(host, port, timeout=30) as smtp:
+    with connect_smtp(host, port) as smtp:
         smtp.ehlo()
         smtp.starttls(context=ssl.create_default_context())
         smtp.ehlo()

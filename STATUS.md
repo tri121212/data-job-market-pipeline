@@ -71,6 +71,8 @@ Bằng chứng chi tiết: [docs/HANDOVER.md](docs/HANDOVER.md) mục 3 (dữ li
 
 ## 5. Nhật ký
 
+- **2026-12-12** — lượt 7h lỗi lệch giờ MinIO và SMTP DNS; chạy lại thành công 40 trang, nạp 7 tin mới, DB 126 tin. Tăng độ tin cậy phép đo giờ và thử kết nối SMTP khi DNS gián đoạn; chưa chứng minh nguyên nhân sâu lỗi lệch giờ hay gửi email thật. Xem [báo cáo](docs/pipeline-recovery-2026-12-12.md).
+
 - **2026-12-11** — lượt 10/12 lỗi kết nối cả 40 sitemap; trước 7h ngày 11/12 nguồn đã phản hồi khi kiểm tra. Crawler được bổ sung dừng sau ba lỗi kết nối sitemap liên tiếp, lưu trạng thái để chạy lại. Chưa có kết quả lịch 7h ngày 11/12. Xem [báo cáo](docs/pipeline-recovery-2026-12-11.md).
 
 - **2026-12-09** — lượt 7h thất bại vì MinIO báo lệch giờ; lượt chạy lại bị dừng sau ba trang TopDev lỗi HTTPS. Chưa hoàn tất nạp dữ liệu ngày 09/12. Bộ kiểm tra đồng hồ được tăng cường, chưa chứng minh nguyên nhân lệch giờ buổi sáng. Chi tiết: [báo cáo xử lý sự cố](docs/pipeline-recovery-2026-12-09.md).
