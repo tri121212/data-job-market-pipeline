@@ -59,7 +59,7 @@ Một job ví dụ: hệ thống lấy ID số cuối URL làm `source_id`, gi�
 | Ngày 19 | Kafka và producer/consumer | Nhận sự kiện công khai qua WebSocket, gửi và đọc từ Kafka. | ✅ Đã kiểm chứng ngắn |
 | Ngày 20 | Spark Structured Streaming | Aggregate theo phút, Parquet và checkpoint; thử dữ liệu giả và restart. | ✅ Đã kiểm chứng cô lập |
 | Ngày 21 | Dữ liệu trễ/trùng và replay | Kiểm thử Spark và sink PostgreSQL cô lập; chưa chứng minh exactly-once end-to-end. | ✅ Đã thử cô lập |
-| Ngày 22 | Dashboard streaming | Chọn nguồn output phù hợp và trực quan hóa. | ⬜ Chưa làm |
+| Ngày 22 | Dashboard streaming | Streamlit đọc PostgreSQL streaming, OHLC và volume. | ✅ Đã kiểm tra với dữ liệu giả |
 | Ngày 23–24 | CI và portfolio | CI 2 job đã có; hoàn thiện portfolio/video/bullet CV còn lại. | 🟡 CI đã làm sớm |
 
 Roadmap gốc có mục tiêu và bài tập chi tiết hơn: [roadmap-24-days.md](roadmap-24-days.md). Không hiểu các con số ngày là lịch cam kết thực tế.

@@ -85,4 +85,38 @@ docker compose --profile reliable exec stream-db psql -U stream -d stream -c 'SE
 
 `check_reliable.py` tạo dữ liệu giả với mã ngẫu nhiên và ghi vào PostgreSQL streaming tại localhost:15434; chỉ chạy trên môi trường thử nghiệm. Muốn dừng, Ctrl+C ở job rồi `docker compose --profile reliable stop`. Không xóa volume nếu cần giữ dữ liệu/checkpoint.
 
-Giới hạn: `foreachBatch` có thể gọi lại; khóa sự kiện và transaction làm lượt thử replay trở nên idempotent trong PostgreSQL, không chứng minh exactly-once từ nguồn WebSocket. Nếu nguồn không gửi sự kiện khi mất kết nối thì hệ thống không tự khôi phục. Dữ liệu không hợp lệ bị lọc, chưa có hàng đợi xử lý lỗi. Job chỉ phù hợp demo: batch tối đa 5.000 bản ghi được xử lý tuần tự ở driver; lưu vô hạn, không có chính sách dọn, và mỗi lần trễ phải tính lại cửa sổ. Hai job cùng dùng topic nhưng checkpoint và output riêng; không chạy hai bản `reliable` cùng checkpoint. Ngày 22 cần chọn nguồn output phù hợp cho dashboard.
+Giới hạn: `foreachBatch` có thể gọi lại; khóa sự kiện và transaction làm lượt thử replay trở nên idempotent trong PostgreSQL, không chứng minh exactly-once từ nguồn WebSocket. Nếu nguồn không gửi sự kiện khi mất kết nối thì hệ thống không tự khôi phục. Dữ liệu không hợp lệ bị lọc, chưa có hàng đợi xử lý lỗi. Job chỉ phù hợp demo: batch tối đa 5.000 bản ghi được xử lý tuần tự ở driver; lưu vô hạn, không có chính sách dọn, và mỗi lần trễ phải tính lại cửa sổ. Hai job cùng dùng topic nhưng checkpoint và output riêng; không chạy hai bản `reliable` cùng checkpoint.
+
+## Ngày 22: dashboard streaming
+
+Dashboard Streamlit đọc `stream_candles` của job ngày 21 trong PostgreSQL streaming riêng. Mỗi phiên trình duyệt tự truy vấn lại sau 30 giây, hiển thị tối đa 240 cửa sổ gần nhất, theo UTC. Job ngày 20 ghi Parquet riêng và không cập nhật dashboard này.
+
+Trước tiên chạy PostgreSQL streaming và job reliable theo hướng dẫn ngày 21, đợi bảng `stream_candles` được tạo. Tạo tài khoản chỉ đọc **trong PostgreSQL streaming**, chạy một lần tại `crypto_streaming/`:
+
+```bash
+docker compose --profile reliable exec stream-db psql -U stream -d stream
+```
+
+Trong `psql`:
+
+```sql
+CREATE ROLE stream_dashboard LOGIN;
+\password stream_dashboard
+GRANT CONNECT ON DATABASE stream TO stream_dashboard;
+GRANT USAGE ON SCHEMA public TO stream_dashboard;
+GRANT SELECT ON TABLE public.stream_candles TO stream_dashboard;
+```
+
+Nhập mật khẩu ở lời nhắc `\password`, sau đó `\q` để thoát; nếu role đã tồn tại thì không tạo lại, kiểm tra quyền và dùng mật khẩu đã đặt. Giữ mật khẩu riêng, không đưa vào Git. Từ thư mục gốc repo, tạo môi trường dashboard riêng bên trong `.venv` hiện có:
+
+```bash
+python3.12 -m venv .venv/dashboard
+.venv/dashboard/bin/pip install -r crypto_streaming/requirements-dashboard.txt
+read -rs 'PGPASSWORD?Mật khẩu tài khoản stream_dashboard: '
+echo
+export PGPASSWORD
+export STREAM_DASHBOARD_DSN='host=127.0.0.1 port=15434 dbname=stream user=stream_dashboard'
+.venv/dashboard/bin/streamlit run crypto_streaming/dashboard.py --server.address 127.0.0.1 --server.port 8501
+```
+
+Mở `http://localhost:8501`; dừng bằng Ctrl+C và chạy `unset PGPASSWORD STREAM_DASHBOARD_DSN` trong terminal. Dashboard báo rõ nếu DB chưa sẵn sàng hoặc chưa có dữ liệu. Không chia sẻ cổng ra mạng; khuyến nghị chỉ cấp role này quyền SELECT đã nêu. Xem bằng chứng thử và giới hạn tại [báo cáo ngày 22](../docs/day-22-report.md).

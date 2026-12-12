@@ -41,3 +41,9 @@ Task dbt cuối DAG có SLA 1 giờ kể từ thời điểm logic của lượt
 Chạy scheduler Airflow LocalExecutor, PostgreSQL metadata và SMTP giả trên mạng Docker nội bộ riêng; DAG thử chạy theo phút với SLA 5 giây và task ngủ, hoàn toàn không gọi ingestion. SQL trong metadata thử trả sla_miss=2 notified=2, trạng thái task gồm running:1, success:1; SMTP giả nhận 2 thư. Các container và mạng thử đã dừng/xóa. Phép thử chứng minh đường đi SLA với DAG thử, không chứng minh SLA 1 giờ hoặc Gmail cho DAG thật; số thư có thể lớn hơn một khi có nhiều kỳ vi phạm.
 
 Với PostgreSQL thử riêng, tiến trình macOS lấy advisory lock, lệnh trong container thử lấy cùng khóa trả f; sau khi đóng kết nối macOS, lệnh thử trả t. Đây là nguyên mẫu kiểm tra loại khóa, chưa phải khóa chạy thực tế. Phải giữ khóa xuyên suốt cả lượt scrape → load → dbt, kể cả khoảng giữa các task và retry; phải xử lý mất kết nối, restart Docker và tiến trình con trước khi có thể bảo đảm không chạy chồng. Lịch 23:00 tiếp tục tắt.
+
+## Kiểm chứng lại khóa — 12/12/2026
+
+Thử trên PostgreSQL tạm và một tiến trình con mô phỏng, không dùng dữ liệu thật. Khi phiên A giữ advisory lock, phiên B không lấy được (`other_lock_before=False`). Sau khi kết thúc kết nối A từ PostgreSQL, phiên B lấy được khóa trong khi tiến trình con cũ vẫn chạy (`other_lock_after=True old_worker_alive=True`). Cần cơ chế chặn tiến trình cũ ghi dữ liệu sau khi mất quyền trước khi có thể bật lịch.
+
+Phép thử khóa file khác giữa host macOS và container Docker cùng mount cũng cho `host_holds_lock: acquired`, nghĩa là container vẫn lấy được khóa trong khi host đang giữ. Không dùng khóa file này làm giải pháp chống chạy chồng. Ngày 15 vẫn **một phần**, Airflow 23:00 vẫn tắt; không có thay đổi nào với dữ liệu thật trong hai phép thử.

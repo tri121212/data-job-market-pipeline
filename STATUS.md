@@ -7,7 +7,7 @@
 
 | Chỉ số | Giá trị |
 |---|---|
-| Roadmap | **20 / 24 ngày** (83%) · khởi động 2026-11-24 |
+| Roadmap | **21 / 24 ngày** (88%) · khởi động 2026-11-24 |
 | Git | `main` tuyến tính, không nhánh; 1 commit/việc |
 | Test | 81 pytest (gồm 3 test Postgres cô lập khi cấu hình DSN) + 69 node dbt (1 seed, 12 model, 56 test) |
 | CI | lint/pytest, dbt và kiểm thử phép tính Spark |
@@ -41,7 +41,7 @@
 | 19 | Kafka + producer/consumer streaming (project 2) | ✅ thử 15 sự kiện thật qua Kafka |
 | 20 | Spark Structured Streaming + Parquet | ✅ thử Kafka → Spark → MinIO và restart checkpoint cô lập |
 | 21 | Dữ liệu trễ/trùng và replay | ✅ thử Kafka → Spark → PostgreSQL cô lập |
-| 22 | Dashboard streaming | ⬜ |
+| 22 | Dashboard streaming | ✅ Streamlit, PostgreSQL thử, biểu đồ và GIF |
 | 23 | CI GitHub Actions | 🟡 xong sớm |
 | 24 | Portfolio, video demo, bullet CV | ⬜ |
 
@@ -70,6 +70,8 @@ Bằng chứng chi tiết: [docs/HANDOVER.md](docs/HANDOVER.md) mục 3 (dữ li
 **Đã chốt:** A thêm `first_seen_dt`; B backfill 480 trang sau khi sửa retry; C bỏ `structlog` sau khi kiểm tra code.
 
 ## 5. Nhật ký
+
+- **2026-12-12** — ngày 22: dashboard Streamlit đọc PostgreSQL streaming, kiểm tra tự làm mới với dữ liệu giả; xem [báo cáo](docs/day-22-report.md).
 
 - **2026-12-12** — lượt 7h lỗi lệch giờ MinIO và SMTP DNS; chạy lại thành công 40 trang, nạp 7 tin mới, DB 126 tin. Tăng độ tin cậy phép đo giờ và thử kết nối SMTP khi DNS gián đoạn; chưa chứng minh nguyên nhân sâu lỗi lệch giờ hay gửi email thật. Xem [báo cáo](docs/pipeline-recovery-2026-12-12.md).
 
