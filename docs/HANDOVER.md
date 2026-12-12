@@ -135,6 +135,8 @@ make dbt-docs                # tạo và phục vụ tài liệu dbt
 
 ## 9. Vận hành
 
+Ngày 12/12: lượt 7h lỗi đồng hồ MinIO và SMTP DNS; chạy lại thành công, DB 126 tin. Phép đo đồng hồ phát hiện lệnh Docker chậm; SMTP retry chỉ trước khi gửi thư. Giới hạn và bằng chứng tại [báo cáo sự cố](pipeline-recovery-2026-12-12.md).
+
 Ngày 11/12: crawler dừng sớm sau ba lỗi kết nối sitemap liên tiếp, giữ trạng thái để retry; chưa xác định nguyên nhân sâu lỗi HTTPS ngày 10/12. Xem [báo cáo sự cố](pipeline-recovery-2026-12-11.md).
 
 Ngày 09/12: lượt 7h lỗi lệch giờ MinIO; lượt chạy lại không hoàn tất vì ba sitemap TopDev lỗi HTTPS. Kiểm tra đồng hồ dừng khi không đo được và thử đọc MinIO có ký trước crawl; không đảm bảo đồng hồ ổn định suốt lượt chạy. Xem [báo cáo sự cố](pipeline-recovery-2026-12-09.md).
